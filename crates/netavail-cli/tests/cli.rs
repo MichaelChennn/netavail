@@ -239,3 +239,133 @@ fn run_threads_do_not_change_results() {
 
     assert_eq!(rows("1"), rows("4"));
 }
+
+fn stderr(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+fn germany_17() -> String {
+    reference_dir()
+        .join("topology.json")
+        .to_str()
+        .unwrap()
+        .to_string()
+}
+
+/// Path a-b-c whose ids differ from its labels A, B, C.
+fn labelled_path(test: &str) -> String {
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(test);
+    std::fs::create_dir_all(&tmp).unwrap();
+    let topo = tmp.join("path.json");
+    std::fs::write(
+        &topo,
+        r#"{"name": "path",
+            "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}, {"id": "c", "label": "C"}],
+            "edges": [{"source": "a", "target": "b"}, {"source": "b", "target": "c"}]}"#,
+    )
+    .unwrap();
+    topo.to_str().unwrap().to_string()
+}
+
+#[test]
+fn cuts_for_one_pair_prints_each_set_and_the_count() {
+    let out = netavail(&["cuts", &germany_17(), "0", "16"]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(
+        stdout(&out),
+        "[0]\n[16]\n[9, 12]\n[1, 2, 14]\n[1, 12, 14]\n[2, 5, 14]\n\
+         [2, 9, 14]\n[2, 13, 14]\n[5, 12, 14]\n[12, 13, 14]\n10 cut sets\n"
+    );
+    assert!(
+        stderr(&out).starts_with("Germany_17: 1 pair in "),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn paths_for_one_pair_prints_each_set_and_the_count() {
+    let out = netavail(&["paths", &germany_17(), "0", "16"]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 5);
+    assert!(lines.contains(&"[0, 2, 12, 16]"), "{text}");
+    assert_eq!(lines[4], "4 path sets");
+}
+
+#[test]
+fn nodes_are_found_by_id_or_label_and_printed_by_id() {
+    let topo = labelled_path("nodes_by_label");
+
+    for (src, dst) in [("a", "c"), ("A", "C")] {
+        let out = netavail(&["paths", &topo, src, dst]);
+        assert!(out.status.success(), "{}", stderr(&out));
+        assert_eq!(stdout(&out), "[a, b, c]\n1 path set\n");
+    }
+}
+
+#[test]
+fn a_bad_pair_is_an_error() {
+    let topo = germany_17();
+
+    let unknown = netavail(&["cuts", &topo, "0", "Berlin"]);
+    assert!(!unknown.status.success());
+    assert!(
+        stderr(&unknown).contains("no node \"Berlin\" in Germany_17; nodes are 0, 1, 2,"),
+        "{}",
+        stderr(&unknown)
+    );
+
+    let same = netavail(&["cuts", &topo, "3", "3"]);
+    assert!(!same.status.success());
+    assert!(
+        stderr(&same).contains("SRC and DST are the same node"),
+        "{}",
+        stderr(&same)
+    );
+
+    let half = netavail(&["cuts", &topo, "0"]);
+    assert!(!half.status.success());
+    assert!(stderr(&half).contains("<DST>"), "{}", stderr(&half));
+}
+
+#[test]
+fn paths_and_cuts_for_every_pair_write_reference_csv() {
+    let topo = germany_17();
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("every_pair");
+    std::fs::create_dir_all(&tmp).unwrap();
+    let cuts_file = tmp.join("Mincutset_Germany_17.csv");
+
+    let paths = netavail(&["paths", &topo]);
+    let cuts = netavail(&["cuts", &topo, "--out", cuts_file.to_str().unwrap()]);
+
+    assert!(paths.status.success() && cuts.status.success());
+    assert!(
+        stderr(&cuts).starts_with("Germany_17: 136 pairs in "),
+        "{}",
+        stderr(&cuts)
+    );
+    let csv = stdout(&paths);
+    assert!(
+        csv.starts_with("source,target,pathsets,length\n0,1,"),
+        "{csv}"
+    );
+    assert_eq!(csv.lines().count(), 1 + 136);
+    assert!(stdout(&cuts).is_empty());
+    std::fs::write(tmp.join("Pathset_Germany_17.csv"), csv).unwrap();
+    // Every algorithm agrees with what paths and cuts wrote
+    let check = netavail(&["verify", &topo, tmp.to_str().unwrap()]);
+    assert!(
+        stdout(&check).contains("ok    paths dfs"),
+        "{}",
+        stdout(&check)
+    );
+    assert!(
+        stdout(&check).contains("ok    cuts  shannon"),
+        "{}",
+        stdout(&check)
+    );
+}

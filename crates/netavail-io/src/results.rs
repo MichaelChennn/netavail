@@ -134,27 +134,27 @@ pub fn results_csv(probs: &[Prob], reports: &[PairReport]) -> String {
     out
 }
 
+/// One set as `[a, b, c]`, each node written as its id.
+pub fn format_set(set: &[NodeId], ids: &[&str]) -> String {
+    let nodes: Vec<&str> = set.iter().map(|&v| ids[v as usize]).collect();
+    format!("[{}]", nodes.join(", "))
+}
+
 /// Sets in the reference format (`Pathset_<T>.csv` / `Mincutset_<T>.csv`), one family per row.
-pub fn sets_csv(families: &[SetFamily]) -> String {
+/// Nodes are written as `ids[node]`.
+pub fn sets_csv(families: &[SetFamily], ids: &[&str]) -> String {
     let column = match families.first().map(|f| f.kind) {
         Some(SetKind::Cuts) => "mincutsets",
         _ => "pathsets",
     };
     let mut out = format!("source,target,{column},length\n");
     for f in families {
-        let sets: Vec<String> = f
-            .sets
-            .iter()
-            .map(|set| {
-                let nodes: Vec<String> = set.iter().map(|v| v.to_string()).collect();
-                format!("[{}]", nodes.join(", "))
-            })
-            .collect();
+        let sets: Vec<String> = f.sets.iter().map(|set| format_set(set, ids)).collect();
         writeln!(
             out,
             "{},{},\"[{}]\",{}",
-            f.src,
-            f.dst,
+            ids[f.src as usize],
+            ids[f.dst as usize],
             sets.join(", "),
             f.sets.len()
         )
@@ -300,12 +300,32 @@ mod tests {
             },
         ];
 
-        let csv = sets_csv(&families);
+        let ids: Vec<String> = (0..15).map(|i| i.to_string()).collect();
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+
+        let csv = sets_csv(&families, &ids);
 
         assert!(
             csv.starts_with("source,target,mincutsets,length\n0,1,\"[[0], [1], [2, 13, 14]]\",3\n")
         );
         assert_eq!(read_sets(&csv, SetKind::Cuts).unwrap(), families);
+    }
+
+    #[test]
+    fn sets_are_written_with_node_ids() {
+        let family = SetFamily {
+            kind: SetKind::Paths,
+            src: 0,
+            dst: 2,
+            sets: vec![vec![0, 1, 2]],
+        };
+        let ids = ["a", "b", "c"];
+
+        assert_eq!(format_set(&family.sets[0], &ids), "[a, b, c]");
+        assert_eq!(
+            sets_csv(&[family], &ids),
+            "source,target,pathsets,length\na,c,\"[[a, b, c]]\",1\n"
+        );
     }
 
     #[test]

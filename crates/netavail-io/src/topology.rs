@@ -263,6 +263,19 @@ impl Topology {
         &self.nodes
     }
 
+    /// Node ids, indexed by node number.
+    pub fn ids(&self) -> Vec<&str> {
+        self.nodes.iter().map(|n| n.id.as_str()).collect()
+    }
+
+    /// The node with this id or, failing that, the first with this label.
+    pub fn find_node(&self, name: &str) -> Option<NodeId> {
+        let by = |key: fn(&Node) -> &str| self.nodes.iter().position(|n| key(n) == name);
+        by(|n| &n.id)
+            .or_else(|| by(|n| &n.label))
+            .map(|i| i as NodeId)
+    }
+
     pub fn edges(&self) -> &[Edge] {
         &self.edges
     }
@@ -593,5 +606,20 @@ mod tests {
         assert_eq!(Prob::File.to_string(), "file");
         assert_eq!(Prob::Uniform(0.9).to_string(), "0.9");
         assert_eq!(Prob::Uniform(1.0).to_string(), "1");
+    }
+
+    #[test]
+    fn find_node_tries_ids_before_labels() {
+        let topo = Topology::from_json(
+            r#"{"nodes": [{"id": "a", "label": "b"}, {"id": "b", "label": "x"}, {"id": "c"}],
+                "edges": [{"source": "a", "target": "b"}]}"#,
+        )
+        .unwrap();
+
+        assert_eq!(topo.find_node("b"), Some(1));
+        assert_eq!(topo.find_node("x"), Some(1));
+        assert_eq!(topo.find_node("c"), Some(2));
+        assert_eq!(topo.find_node("z"), None);
+        assert_eq!(topo.ids(), ["a", "b", "c"]);
     }
 }
