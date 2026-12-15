@@ -31,6 +31,18 @@ pub enum Error {
 ///
 /// Rows look like `0,3,"[[0, 1, 3], [0, 2, 3]]",2`; the header line is skipped.
 pub fn read_sets(text: &str, kind: SetKind) -> Result<Vec<SetFamily>, Error> {
+    read_sets_with(text, kind, &|s| {
+        s.parse::<NodeId>().map_err(|e| format!("{s:?}: {e}"))
+    })
+}
+
+/// Like [`read_sets`], with nodes written as ids that `node` maps to node numbers.
+/// An id must not contain `,`, `[` or `]`.
+pub fn read_sets_with(
+    text: &str,
+    kind: SetKind,
+    node: &dyn Fn(&str) -> Result<NodeId, String>,
+) -> Result<Vec<SetFamily>, Error> {
     let mut families = Vec::new();
     for (i, row) in text.lines().enumerate().skip(1) {
         if row.trim().is_empty() {
@@ -38,7 +50,7 @@ pub fn read_sets(text: &str, kind: SetKind) -> Result<Vec<SetFamily>, Error> {
         }
         let line = i + 1;
         let (family, expected) =
-            read_row(row, kind).map_err(|reason| Error::BadRow { line, reason })?;
+            read_row(row, kind, node).map_err(|reason| Error::BadRow { line, reason })?;
         if family.sets.len() != expected {
             return Err(Error::LengthMismatch {
                 line,
@@ -53,30 +65,57 @@ pub fn read_sets(text: &str, kind: SetKind) -> Result<Vec<SetFamily>, Error> {
 
 /// The set column contains commas, so split two fields off the front and one off the back.
 /// Returns the family and the value of its length column.
-fn read_row(row: &str, kind: SetKind) -> Result<(SetFamily, usize), String> {
+fn read_row(
+    row: &str,
+    kind: SetKind,
+    node: &dyn Fn(&str) -> Result<NodeId, String>,
+) -> Result<(SetFamily, usize), String> {
     let mut front = row.splitn(3, ',');
     let src = front.next().unwrap_or_default();
     let dst = front.next().ok_or("missing target column")?;
     let rest = front.next().ok_or("missing sets column")?;
     let (sets, len) = rest.rsplit_once(',').ok_or("missing length column")?;
 
-    let node = |s: &str| {
-        s.trim()
-            .parse::<NodeId>()
-            .map_err(|e| format!("{s:?}: {e}"))
-    };
     let len = len
         .trim()
         .parse::<usize>()
         .map_err(|e| format!("{len:?}: {e}"))?;
-    let sets = serde_json::from_str(sets.trim().trim_matches('"')).map_err(|e| e.to_string())?;
     let family = SetFamily {
         kind,
-        src: node(src)?,
-        dst: node(dst)?,
-        sets,
+        src: node(src.trim())?,
+        dst: node(dst.trim())?,
+        sets: read_set_list(sets.trim().trim_matches('"'), node)?,
     };
     Ok((family, len))
+}
+
+/// Reads `[[a, b], [c]]` into sets of node numbers.
+fn read_set_list(
+    text: &str,
+    node: &dyn Fn(&str) -> Result<NodeId, String>,
+) -> Result<Vec<NodeSet>, String> {
+    let mut rest = text
+        .trim()
+        .strip_prefix('[')
+        .and_then(|t| t.strip_suffix(']'))
+        .ok_or("sets must be written as [[...], ...]")?
+        .trim();
+    let mut sets = Vec::new();
+    while !rest.is_empty() {
+        let body = rest.strip_prefix('[').ok_or("each set must start with [")?;
+        let end = body.find(']').ok_or("a set is missing its ]")?;
+        let set = match body[..end].trim() {
+            "" => Vec::new(),
+            nodes => nodes
+                .split(',')
+                .map(|n| node(n.trim()))
+                .collect::<Result<_, _>>()?,
+        };
+        sets.push(set);
+        rest = body[end + 1..].trim_start();
+        rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
+    }
+    Ok(sets)
 }
 
 /// Contents of an `Availability_<T>.csv`.
@@ -388,6 +427,23 @@ mod tests {
                 paths(0, 3, vec![vec![0, 1, 3], vec![0, 2, 3]]),
             ]
         );
+    }
+
+    #[test]
+    fn reads_sets_written_with_ids() {
+        let text = "source,target,pathsets,length\na,c,\"[[a, b, c], [a, c]]\",2\n";
+        let ids = ["a", "b", "c"];
+        let node = |s: &str| match ids.iter().position(|&id| id == s) {
+            Some(i) => Ok(i as NodeId),
+            None => Err(format!("no node {s:?}")),
+        };
+
+        let families = read_sets_with(text, SetKind::Paths, &node).unwrap();
+        let bad = read_sets_with(&text.replace("[a, c]", "[a, x]"), SetKind::Paths, &node);
+
+        assert_eq!(families[0].src, 0);
+        assert_eq!(families[0].sets, [vec![0, 1, 2], vec![0, 2]]);
+        assert!(bad.unwrap_err().to_string().contains("no node \"x\""));
     }
 
     #[test]

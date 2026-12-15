@@ -1,5 +1,6 @@
 //! `netavail` command line (architecture.md §6; D41).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::OnceLock;
@@ -11,13 +12,13 @@ use clap::{Args, Parser, Subcommand};
 use netavail_core::control::Cancelled;
 use netavail_core::registry::{self, AlgoInfo};
 use netavail_core::types::{NodeId, SetFamily, SetKind};
-use netavail_core::{
-    Cache, Control, PathAlgorithm, Plan, all_pairs, map_pairs, run_pair, run_pair_cached,
-};
+use netavail_core::{Cache, Control, PathAlgorithm, Plan, all_pairs, map_pairs, run_pair_cached};
 use netavail_io::reference::{
-    check_availability, check_cuts, check_paths, read_availability, read_sets, validate_sets,
+    check_availability, check_cuts, check_paths, read_availability, read_sets_with, validate_sets,
 };
-use netavail_io::results::{availability_csv, format_set, sets_csv};
+use netavail_io::results::{
+    AlgoMeta, AvailabilityRow, Meta, availability_csv, format_set, hex, meta_graph, sets_csv,
+};
 use netavail_io::{Prob, Topology};
 
 #[derive(Parser)]
@@ -55,6 +56,39 @@ struct Batch {
     threads: usize,
 }
 
+#[derive(Args)]
+struct AvailArgs {
+    #[command(flatten)]
+    target: Target,
+    /// Availability algorithm; `netavail algorithms` lists them
+    #[arg(long, value_name = "ID", default_value = "path_sdp")]
+    algo: String,
+    /// Cut set algorithm, used only when --algo works from cut sets (cut_disjoint)
+    #[arg(long, value_name = "ID", default_value = "decision_tree")]
+    cut_algo: String,
+    /// Node availability, one result per value: a number in [0, 1] for every node,
+    /// or `file` for each node's own `prob` in the topology
+    #[arg(
+        long,
+        value_name = "P,...",
+        value_delimiter = ',',
+        default_value = "0.9,0.99,0.999,0.9999"
+    )]
+    p: Vec<Prob>,
+    /// Link availability: a number in [0, 1] for every link, or `file` for each link's own
+    /// `prob`. Links never fail if left out
+    #[arg(long, value_name = "P")]
+    link_prob: Option<Prob>,
+    /// Read path or cut sets saved by --save-sets from DIR instead of computing them
+    #[arg(long, value_name = "DIR", conflicts_with_all = ["link_prob", "save_sets"])]
+    sets: Option<PathBuf>,
+    /// Also save the path and cut sets to DIR, for --sets or `verify`
+    #[arg(long, value_name = "DIR", conflicts_with = "link_prob")]
+    save_sets: Option<PathBuf>,
+    #[command(flatten)]
+    batch: Batch,
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Minimal path sets: each a set of nodes that connects SRC to DST
@@ -78,31 +112,7 @@ enum Command {
         batch: Batch,
     },
     /// Availability: the probability that SRC can reach DST
-    Avail {
-        #[command(flatten)]
-        target: Target,
-        /// Availability algorithm; `netavail algorithms` lists them
-        #[arg(long, value_name = "ID", default_value = "path_sdp")]
-        algo: String,
-        /// Cut set algorithm, used only when --algo works from cut sets (cut_disjoint)
-        #[arg(long, value_name = "ID", default_value = "decision_tree")]
-        cut_algo: String,
-        /// Node availability, one result per value: a number in [0, 1] for every node,
-        /// or `file` for each node's own `prob` in the topology
-        #[arg(
-            long,
-            value_name = "P,...",
-            value_delimiter = ',',
-            default_value = "0.9,0.99,0.999,0.9999"
-        )]
-        p: Vec<Prob>,
-        /// Link availability: a number in [0, 1] for every link, or `file` for each link's own
-        /// `prob`. Links never fail if left out
-        #[arg(long, value_name = "P")]
-        link_prob: Option<Prob>,
-        #[command(flatten)]
-        batch: Batch,
-    },
+    Avail(AvailArgs),
     /// List the algorithms you can pass to --algo and --cut-algo
     Algorithms,
     /// Compare every registered algorithm with reference answers.
@@ -135,16 +145,7 @@ fn main() -> ExitCode {
         } => in_pool(batch.threads, || {
             sets(&target, SetKind::Cuts, &algo, batch.out)
         }),
-        Command::Avail {
-            target,
-            algo,
-            cut_algo,
-            p,
-            link_prob,
-            batch,
-        } => in_pool(batch.threads, || {
-            avail(&target, &algo, &cut_algo, &p, link_prob, batch.out)
-        }),
+        Command::Avail(args) => in_pool(args.batch.threads, || avail(&args)),
         Command::Verify {
             topology,
             reference_dir,
@@ -259,17 +260,16 @@ type PairOutput<T> = ((NodeId, NodeId), Option<T>);
 /// A failed pair is `None` and its error goes to stderr; for a single pair the error is returned.
 fn compute<T: Send>(
     topo: &Topology,
-    target: &Target,
-    f: impl Fn(NodeId, NodeId) -> Result<T, netavail_core::Error> + Sync,
+    pairs: &[(NodeId, NodeId)],
+    one_pair: bool,
+    f: impl Fn(NodeId, NodeId) -> Result<T> + Sync,
 ) -> Result<Vec<PairOutput<T>>> {
-    let pairs = pairs(topo, target)?;
-    let one_pair = target.src.is_some();
     if !one_pair {
         ctrlc::set_handler(|| CANCELLED.store(true, Ordering::Relaxed))
             .context("installing the Ctrl-C handler")?;
     }
     let started = clock();
-    let outputs = map_pairs(&pairs, &CtrlC, |src, dst| ((src, dst), f(src, dst)));
+    let outputs = map_pairs(pairs, &CtrlC, |src, dst| ((src, dst), f(src, dst)));
     let elapsed = clock() - started;
     if outputs.len() < pairs.len() {
         eprintln!("cancelled after {} of {} pairs", outputs.len(), pairs.len());
@@ -280,10 +280,10 @@ fn compute<T: Send>(
     for ((src, dst), output) in outputs {
         match output {
             Ok(value) => results.push(((src, dst), Some(value))),
-            Err(e) if one_pair => return Err(e.into()),
+            Err(e) if one_pair => return Err(e),
             Err(e) => {
                 failed += 1;
-                eprintln!("{},{}: {e}", ids[src as usize], ids[dst as usize]);
+                eprintln!("{},{}: {e:#}", ids[src as usize], ids[dst as usize]);
                 results.push(((src, dst), None));
             }
         }
@@ -311,11 +311,12 @@ fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Res
     };
     let g = topo.graph();
     let fingerprint = g.fingerprint();
-    let results = compute(&topo, target, |src, dst| {
+    let pairs = pairs(&topo, target)?;
+    let results = compute(&topo, &pairs, target.src.is_some(), |src, dst| {
         let mut cache = Cache::for_fingerprint(fingerprint);
         let result = run_pair_cached(&plan, g, src, dst, &[], &CtrlC, &mut cache);
         if let Some(e) = result.error {
-            return Err(e);
+            return Err(e.into());
         }
         let keys = plan.keys(cache.graph(), src, dst);
         let family = match keys.cuts {
@@ -345,58 +346,206 @@ fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Res
     write_out(out, &sets_csv(&families, &ids))
 }
 
+/// Path sets and, if the plan has cuts, cut sets of one pair, kept for --save-sets.
+type PairSets = (SetFamily, Option<SetFamily>);
+
 /// `avail`: one line per p for one pair, or reference CSV for every pair.
-fn avail(
-    target: &Target,
-    algo: &str,
-    cut_algo: &str,
-    probs: &[Prob],
-    link_prob: Option<Prob>,
-    out: Option<PathBuf>,
-) -> Result<()> {
-    let topo = read_topology(&target.topology)?;
+fn avail(args: &AvailArgs) -> Result<()> {
+    let topo = read_topology(&args.target.topology)?;
+    let algo = &args.algo;
     let avail = registry::find_availability(algo).with_context(|| unknown("availability", algo))?;
     let cuts = match avail.input() {
         SetKind::Cuts => {
-            Some(registry::find_cut(cut_algo).with_context(|| unknown("cut", cut_algo))?)
+            let id = &args.cut_algo;
+            Some(registry::find_cut(id).with_context(|| unknown("cut", id))?)
         }
         SetKind::Paths => None,
     };
     let plan = Plan::new(dfs(), cuts, Some(avail))?;
     // With link failures, edge i is node n + i of the link graph
     let link_graph;
-    let g = match link_prob {
+    let g = match args.link_prob {
         Some(_) => {
             link_graph = topo.link_graph();
             &link_graph
         }
         None => topo.graph(),
     };
-    let scenarios = probs
+    let scenarios = args
+        .p
         .iter()
-        .map(|&p| topo.scenario(p, link_prob))
+        .map(|&p| topo.scenario(p, args.link_prob))
         .collect::<Result<Vec<_>, _>>()
         .context("--p or --link-prob")?;
-    let results = compute(&topo, target, |src, dst| {
-        let result = run_pair(&plan, g, src, dst, &scenarios, &CtrlC);
-        match result.error {
-            Some(e) => Err(e),
-            None => Ok(result.availability),
-        }
-    })?;
+    let one_pair = args.target.src.is_some();
 
-    if target.src.is_some() {
-        let values = results[0]
+    let results: Vec<PairOutput<(Vec<f64>, Option<PairSets>)>> = match &args.sets {
+        Some(dir) => {
+            let families = load_sets(dir, &topo, avail.input())?;
+            let by_pair: HashMap<_, _> = families.iter().map(|f| ((f.src, f.dst), f)).collect();
+            // Without SRC and DST, the pairs in the file
+            let pairs = match one_pair {
+                true => pairs(&topo, &args.target)?,
+                false => families.iter().map(|f| (f.src, f.dst)).collect(),
+            };
+            compute(&topo, &pairs, one_pair, |src, dst| {
+                let family = by_pair
+                    .get(&(src, dst))
+                    .with_context(|| format!("no sets for this pair in {}", dir.display()))?;
+                let prepared = avail.prepare(family, &CtrlC)?;
+                Ok((
+                    scenarios.iter().map(|s| prepared.evaluate(s)).collect(),
+                    None,
+                ))
+            })?
+        }
+        None => {
+            let fingerprint = g.fingerprint();
+            let keep = args.save_sets.is_some();
+            compute(&topo, &pairs(&topo, &args.target)?, one_pair, |src, dst| {
+                let mut cache = Cache::for_fingerprint(fingerprint);
+                let result = run_pair_cached(&plan, g, src, dst, &scenarios, &CtrlC, &mut cache);
+                if let Some(e) = result.error {
+                    return Err(e.into());
+                }
+                let sets = keep.then(|| {
+                    let keys = plan.keys(cache.graph(), src, dst);
+                    let paths = cache.paths(&keys.paths).expect("paths ran").clone();
+                    (paths, keys.cuts.and_then(|k| cache.cuts(&k).cloned()))
+                });
+                Ok((result.availability, sets))
+            })?
+        }
+    };
+
+    let mut rows: Vec<AvailabilityRow> = Vec::new();
+    let (mut paths, mut cuts) = (Vec::new(), Vec::new());
+    for (pair, output) in results {
+        let (values, sets) = output.unzip();
+        rows.push((pair, values));
+        if let Some((p, c)) = sets.flatten() {
+            paths.push(p);
+            cuts.extend(c);
+        }
+    }
+    if let Some(dir) = &args.save_sets {
+        save_sets(dir, &topo, &plan, &paths, &cuts)?;
+    }
+    if one_pair {
+        let values = rows[0]
             .1
             .as_ref()
             .expect("a single pair's error is returned");
         println!("{:<8} availability", "p");
-        for (p, a) in probs.iter().zip(values) {
-            println!("{:<8} {a}", p.to_string());
+        for (p, a) in args.p.iter().zip(values) {
+            println!("{:<8} {}", p.to_string(), significant(*a, 10));
         }
         return Ok(());
     }
-    write_out(out, &availability_csv(&topo.ids(), probs, &results))
+    write_out(
+        args.batch.out.clone(),
+        &availability_csv(&topo.ids(), &args.p, &rows),
+    )
+}
+
+/// `x` rounded to `digits` significant digits, trailing zeros kept.
+fn significant(x: f64, digits: i32) -> String {
+    if x == 0.0 || !x.is_finite() {
+        return x.to_string();
+    }
+    let magnitude = x.abs().log10().floor() as i32;
+    let decimals = (digits - 1 - magnitude).max(0) as usize;
+    format!("{x:.decimals$}")
+}
+
+/// Writes Pathset_<T>.csv, Mincutset_<T>.csv (if the plan has cuts) and meta.json.
+fn save_sets(
+    dir: &Path,
+    topo: &Topology,
+    plan: &Plan,
+    paths: &[SetFamily],
+    cuts: &[SetFamily],
+) -> Result<()> {
+    std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+    let name = display_name(topo);
+    let ids = topo.ids();
+    let write = |file: String, text: String| {
+        let path = dir.join(file);
+        std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+    };
+    write(format!("Pathset_{name}.csv"), sets_csv(paths, &ids))?;
+    let graph = topo.graph().fingerprint();
+    // Only the algorithm parts of these keys matter here
+    let algos = plan.keys(&graph, 0, 0);
+    if algos.cuts.is_some() {
+        write(format!("Mincutset_{name}.csv"), sets_csv(cuts, &ids))?;
+    }
+    let meta = Meta {
+        graph: hex(&graph),
+        paths: AlgoMeta::from(algos.paths.algo),
+        cuts: algos.cuts.map(|c| AlgoMeta::from(c.algo)),
+    };
+    write("meta.json".into(), meta.to_json() + "\n")
+}
+
+/// Reads the sets of `kind` that --save-sets wrote to `dir`, checking meta.json if present.
+fn load_sets(dir: &Path, topo: &Topology, kind: SetKind) -> Result<Vec<SetFamily>> {
+    let meta = dir.join("meta.json");
+    if meta.exists() {
+        let text = std::fs::read_to_string(&meta)
+            .with_context(|| format!("reading {}", meta.display()))?;
+        let graph = meta_graph(&text).with_context(|| format!("parsing {}", meta.display()))?;
+        if graph != hex(&topo.graph().fingerprint()) {
+            bail!(
+                "the sets in {} were saved for another graph than {}",
+                dir.display(),
+                display_name(topo)
+            );
+        }
+    }
+    let prefix = match kind {
+        SetKind::Paths => "Pathset_",
+        SetKind::Cuts => "Mincutset_",
+    };
+    read_set_file(dir, prefix, kind, topo)?
+        .with_context(|| format!("no {prefix}*.csv in {}", dir.display()))
+}
+
+/// The only `<prefix>*.csv` in `dir`, if there is one.
+fn find_csv(dir: &Path, prefix: &str) -> Result<Option<String>> {
+    let mut hits = Vec::new();
+    for entry in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
+        let path = entry?.path();
+        let file = path.file_name().unwrap_or_default().to_string_lossy();
+        if file.starts_with(prefix) && file.ends_with(".csv") {
+            hits.push(path);
+        }
+    }
+    match hits.as_slice() {
+        [] => Ok(None),
+        [path] => Ok(Some(std::fs::read_to_string(path)?)),
+        _ => bail!("more than one {prefix}*.csv in {}", dir.display()),
+    }
+}
+
+/// Reads and checks the sets in `<prefix>*.csv`, with nodes written as ids.
+fn read_set_file(
+    dir: &Path,
+    prefix: &str,
+    kind: SetKind,
+    topo: &Topology,
+) -> Result<Option<Vec<SetFamily>>> {
+    let Some(text) = find_csv(dir, prefix)? else {
+        return Ok(None);
+    };
+    let ids = topo.ids();
+    let node = |s: &str| match ids.iter().position(|&id| id == s) {
+        Some(i) => Ok(i as NodeId),
+        None => Err(format!("no node {s:?} in {}", display_name(topo))),
+    };
+    let families = read_sets_with(&text, kind, &node).with_context(|| format!("{prefix}*.csv"))?;
+    validate_sets(topo.graph(), &families).with_context(|| format!("{prefix}*.csv"))?;
+    Ok(Some(families))
 }
 
 /// Writes `text` to `out`, or to stdout if `out` is `None`.
@@ -441,32 +590,9 @@ fn unknown(kind: &str, id: &str) -> String {
 fn verify(topology: &Path, dir: &Path) -> Result<bool> {
     let topo = read_topology(topology)?;
     let g = topo.graph();
-    let find = |prefix: &str| -> Result<Option<String>> {
-        let mut hits = Vec::new();
-        for entry in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
-            let path = entry?.path();
-            let file = path.file_name().unwrap_or_default().to_string_lossy();
-            if file.starts_with(prefix) && file.ends_with(".csv") {
-                hits.push(path);
-            }
-        }
-        match hits.as_slice() {
-            [] => Ok(None),
-            [path] => Ok(Some(std::fs::read_to_string(path)?)),
-            _ => bail!("more than one {prefix}*.csv in {}", dir.display()),
-        }
-    };
-    let sets = |prefix: &str, kind| -> Result<Option<Vec<SetFamily>>> {
-        let Some(text) = find(prefix)? else {
-            return Ok(None);
-        };
-        let families = read_sets(&text, kind).with_context(|| format!("{prefix}*.csv"))?;
-        validate_sets(g, &families).with_context(|| format!("{prefix}*.csv"))?;
-        Ok(Some(families))
-    };
-    let paths = sets("Pathset_", SetKind::Paths)?;
-    let cuts = sets("Mincutset_", SetKind::Cuts)?;
-    let table = find("Availability_")?
+    let paths = read_set_file(dir, "Pathset_", SetKind::Paths, &topo)?;
+    let cuts = read_set_file(dir, "Mincutset_", SetKind::Cuts, &topo)?;
+    let table = find_csv(dir, "Availability_")?
         .map(|text| read_availability(&text))
         .transpose()
         .context("Availability_*.csv")?;
@@ -505,4 +631,18 @@ fn verify(topology: &Path, dir: &Path) -> Result<bool> {
         report(format!("avail {}", algo.info().id), failures);
     }
     Ok(all_ok)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::significant;
+
+    #[test]
+    fn significant_keeps_ten_digits_and_trailing_zeros() {
+        assert_eq!(significant(0.7974173790000001, 10), "0.7974173790");
+        assert_eq!(significant(0.9997999999950029, 10), "0.9998000000");
+        assert_eq!(significant(0.000123456789012, 10), "0.0001234567890");
+        assert_eq!(significant(1.0, 10), "1.000000000");
+        assert_eq!(significant(0.0, 10), "0");
+    }
 }

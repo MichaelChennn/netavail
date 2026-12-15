@@ -8,7 +8,7 @@ use netavail_core::control::{Cancelled, Stage, StageEvent};
 use netavail_core::graph::Fingerprint;
 use netavail_core::types::{NodeId, SetFamily, SetKind};
 use netavail_core::{Control, PairResult};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::topology::Prob;
 
@@ -196,6 +196,15 @@ pub struct Meta {
     pub cuts: Option<AlgoMeta>,
 }
 
+/// The graph fingerprint recorded in a `meta.json`.
+pub fn meta_graph(text: &str) -> Result<String, serde_json::Error> {
+    #[derive(Deserialize)]
+    struct Graph {
+        graph: String,
+    }
+    serde_json::from_str::<Graph>(text).map(|m| m.graph)
+}
+
 #[derive(Serialize, Debug)]
 pub struct AlgoMeta {
     pub id: &'static str,
@@ -381,5 +390,6 @@ mod tests {
         assert_eq!(json["graph"].as_str().unwrap().len(), 64);
         assert_eq!(json["paths"]["id"], "dfs");
         assert!(json["cuts"].is_null());
+        assert_eq!(meta_graph(&meta.to_json()).unwrap(), meta.graph);
     }
 }

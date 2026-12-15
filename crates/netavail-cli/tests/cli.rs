@@ -324,8 +324,12 @@ fn avail_for_one_pair_prints_a_line_per_p() {
     assert_eq!(lines[0], ["p", "availability"]);
     let ps: Vec<&str> = lines[1..].iter().map(|l| l[0]).collect();
     assert_eq!(ps, ["0.9", "0.99", "0.999", "0.9999"]);
-    let a: f64 = lines[1][1].parse().unwrap();
-    assert!((a - 0.797417379).abs() < 1e-9, "{a}");
+    // Ten significant digits
+    assert_eq!(
+        text,
+        "p        availability\n0.9      0.7974173790\n0.99     0.9799952847\n\
+         0.999    0.9979999950\n0.9999   0.9998000000\n"
+    );
     assert!(
         stderr(&out).starts_with("Germany_17: 1 pair in "),
         "{}",
@@ -376,4 +380,93 @@ fn avail_rejects_an_unknown_algorithm() {
 #[test]
 fn run_is_gone() {
     assert!(!netavail(&["run", &germany_17()]).status.success());
+}
+
+fn tmp_dir(test: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(test);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn saved_sets_verify_and_give_the_same_availability() {
+    let topo = germany_17();
+    let dir = tmp_dir("save_sets");
+    let dir = dir.to_str().unwrap();
+
+    let saved = netavail(&["avail", &topo, "--algo", "cut_disjoint", "--save-sets", dir]);
+
+    assert!(saved.status.success(), "{}", stderr(&saved));
+    for file in [
+        "Pathset_Germany_17.csv",
+        "Mincutset_Germany_17.csv",
+        "meta.json",
+    ] {
+        assert!(PathBuf::from(dir).join(file).exists(), "{file}");
+    }
+    let check = netavail(&["verify", &topo, dir]);
+    assert!(check.status.success(), "{}", stdout(&check));
+    for (algo, pair) in [
+        ("cut_disjoint", &[][..]),
+        ("path_sdp", &[][..]),
+        ("cut_disjoint", &["0", "16"][..]),
+    ] {
+        let mut args = vec!["avail", &topo, "--algo", algo];
+        args.extend_from_slice(pair);
+        let fresh = netavail(&args);
+        args.extend_from_slice(&["--sets", dir]);
+        let read = netavail(&args);
+        assert!(read.status.success(), "{algo}: {}", stderr(&read));
+        assert_eq!(stdout(&read), stdout(&fresh), "{algo} {pair:?}");
+    }
+}
+
+#[test]
+fn saved_sets_use_node_ids() {
+    let topo = labelled_path("sets_ids");
+    let dir = tmp_dir("sets_ids_out");
+    let dir = dir.to_str().unwrap();
+
+    let saved = netavail(&["avail", &topo, "A", "C", "--save-sets", dir]);
+    let read = netavail(&["avail", &topo, "a", "c", "--sets", dir]);
+
+    assert!(saved.status.success(), "{}", stderr(&saved));
+    let csv = std::fs::read_to_string(PathBuf::from(dir).join("Pathset_path.csv")).unwrap();
+    assert_eq!(
+        csv,
+        "source,target,pathsets,length\na,c,\"[[a, b, c]]\",1\n"
+    );
+    assert!(read.status.success(), "{}", stderr(&read));
+    assert_eq!(stdout(&read), stdout(&saved));
+}
+
+#[test]
+fn sets_of_another_graph_or_with_link_failures_are_rejected() {
+    let dir = tmp_dir("sets_other_graph");
+    let dir = dir.to_str().unwrap();
+    let path = labelled_path("sets_other_graph_topo");
+    assert!(
+        netavail(&["avail", &path, "--save-sets", dir])
+            .status
+            .success()
+    );
+
+    let other = netavail(&["avail", &germany_17(), "--sets", dir]);
+    assert!(!other.status.success());
+    assert!(
+        stderr(&other).contains("another graph"),
+        "{}",
+        stderr(&other)
+    );
+
+    for args in [
+        ["--link-prob", "0.9", "--save-sets", dir],
+        ["--link-prob", "0.9", "--sets", dir],
+        ["--sets", dir, "--save-sets", dir],
+    ] {
+        let mut all = vec!["avail", path.as_str()];
+        all.extend_from_slice(&args);
+        assert!(!netavail(&all).status.success(), "{args:?}");
+    }
 }
