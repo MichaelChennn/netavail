@@ -470,3 +470,53 @@ fn sets_of_another_graph_or_with_link_failures_are_rejected() {
         assert!(!netavail(&all).status.success(), "{args:?}");
     }
 }
+
+#[test]
+fn topologies_lists_every_example_with_its_source() {
+    let out = netavail(&["topologies"]);
+
+    assert!(out.status.success());
+    let text = stdout(&out);
+    for name in [
+        "Abilene",
+        "Austria_24",
+        "dfn-bwin",
+        "Germany_17",
+        "Germany_50",
+        "HiberniaUk",
+        "india35",
+        "janos-us-ca",
+        "Nobel_EU",
+        "Norway",
+        "pioro40",
+        "polska",
+        "Spain",
+        "Sweden",
+        "USA_26",
+        "zib54",
+    ] {
+        assert!(text.lines().any(|l| l.starts_with(name)), "{name}\n{text}");
+    }
+    assert!(text.contains("Germany_17      17     26  SNDlib"), "{text}");
+    assert!(text.contains("SNDlib 1.0"), "{text}");
+    assert!(text.contains("The Internet Topology Zoo"), "{text}");
+    assert!(text.contains("github.com/SaiPatri/PhyNWInfo"), "{text}");
+}
+
+#[test]
+fn a_built_in_name_works_like_its_file() {
+    let from_file = netavail(&["cuts", &germany_17(), "0", "16"]);
+
+    for name in ["Germany_17", "germany_17"] {
+        let built_in = netavail(&["cuts", name, "0", "16"]);
+        assert!(built_in.status.success(), "{}", stderr(&built_in));
+        assert_eq!(stdout(&built_in), stdout(&from_file));
+    }
+    let unknown = netavail(&["cuts", "Atlantis", "0", "1"]);
+    assert!(!unknown.status.success());
+    assert!(
+        stderr(&unknown).contains("netavail topologies"),
+        "{}",
+        stderr(&unknown)
+    );
+}

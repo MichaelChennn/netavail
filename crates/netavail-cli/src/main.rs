@@ -1,5 +1,7 @@
 //! `netavail` command line (architecture.md §6; D41).
 
+mod examples;
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -36,7 +38,7 @@ struct Cli {
 /// The topology and, optionally, one pair of it.
 #[derive(Args)]
 struct Target {
-    /// Topology JSON file
+    /// Topology JSON file, or the name of a built-in example (see `netavail topologies`)
     topology: PathBuf,
     /// Source node, by its id in the topology (or its label). Leave out SRC and DST for every pair
     #[arg(requires = "dst")]
@@ -115,6 +117,8 @@ enum Command {
     Avail(AvailArgs),
     /// List the algorithms you can pass to --algo and --cut-algo
     Algorithms,
+    /// List the built-in example topologies and where they come from
+    Topologies,
     /// Compare every registered algorithm with reference answers.
     #[command(hide = true)]
     Verify {
@@ -129,6 +133,10 @@ fn main() -> ExitCode {
     let result = match Cli::parse().command {
         Command::Algorithms => {
             print!("{}", algorithms_table());
+            Ok(true)
+        }
+        Command::Topologies => {
+            print!("{}", examples::table());
             Ok(true)
         }
         Command::Paths {
@@ -205,7 +213,19 @@ fn algorithms_table() -> String {
     out
 }
 
+/// A topology file or, if no such file exists, a built-in example.
 fn read_topology(path: &Path) -> Result<Topology> {
+    if !path.exists() {
+        let name = path.to_string_lossy();
+        return examples::find(&name)
+            .map(|e| e.topology())
+            .with_context(|| {
+                format!(
+                    "no file or built-in topology named {name:?}; \
+                 `netavail topologies` lists the built-in ones"
+                )
+            });
+    }
     let text =
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     Topology::from_json(&text).with_context(|| format!("parsing {}", path.display()))

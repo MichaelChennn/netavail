@@ -1,6 +1,6 @@
 [package]
 name = "netavail-cli"
-description = "Command line for netavail: list algorithms, run, verify against reference answers"
+description = "Command line for netavail: path sets, cut sets and availability of network topologies"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
