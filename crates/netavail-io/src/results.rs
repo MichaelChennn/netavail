@@ -134,6 +134,30 @@ pub fn results_csv(probs: &[Prob], reports: &[PairReport]) -> String {
     out
 }
 
+/// A pair and its availability per scenario; `None` if the pair failed.
+pub type AvailabilityRow = ((NodeId, NodeId), Option<Vec<f64>>);
+
+/// Availability in the reference format (`Availability_<T>.csv`): one row per pair,
+/// one column per scenario. A pair without values (it failed) gets empty cells.
+pub fn availability_csv(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) -> String {
+    let mut out = String::from("source,target");
+    for p in probs {
+        write!(out, ",{p} Availability").unwrap();
+    }
+    out.push('\n');
+    for ((src, dst), values) in rows {
+        write!(out, "{},{}", ids[*src as usize], ids[*dst as usize]).unwrap();
+        for i in 0..probs.len() {
+            match values {
+                Some(v) => write!(out, ",{}", v[i]).unwrap(),
+                None => out.push(','),
+            }
+        }
+        out.push('\n');
+    }
+    out
+}
+
 /// One set as `[a, b, c]`, each node written as its id.
 pub fn format_set(set: &[NodeId], ids: &[&str]) -> String {
     let nodes: Vec<&str> = set.iter().map(|&v| ids[v as usize]).collect();
@@ -309,6 +333,18 @@ mod tests {
             csv.starts_with("source,target,mincutsets,length\n0,1,\"[[0], [1], [2, 13, 14]]\",3\n")
         );
         assert_eq!(read_sets(&csv, SetKind::Cuts).unwrap(), families);
+    }
+
+    #[test]
+    fn availability_csv_leaves_failed_pairs_empty() {
+        let rows = vec![((0, 1), Some(vec![0.5, 0.25])), ((0, 2), None)];
+
+        let csv = availability_csv(&["a", "b", "c"], &[Prob::Uniform(0.9), Prob::File], &rows);
+
+        assert_eq!(
+            csv,
+            "source,target,0.9 Availability,file Availability\na,b,0.5,0.25\na,c,,\n"
+        );
     }
 
     #[test]

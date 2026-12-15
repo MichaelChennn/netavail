@@ -55,36 +55,9 @@ fn verify_passes_on_reference_and_fails_on_a_wrong_path() {
     assert!(stdout(&fail).contains("skip  avail cut_disjoint"));
 }
 
-#[test]
-fn run_writes_one_row_per_pair_and_exported_sets_verify() {
-    let dir = reference_dir();
-    let topo = dir.join("topology.json");
-    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run_export");
-    let csv = tmp.join("results.csv");
-    let sets = tmp.join("sets");
-    std::fs::create_dir_all(&tmp).unwrap();
-
-    let out = netavail(&[
-        "run",
-        topo.to_str().unwrap(),
-        "--out",
-        csv.to_str().unwrap(),
-        "--sets-dir",
-        sets.to_str().unwrap(),
-    ]);
-
-    assert!(out.status.success());
-    let rows = std::fs::read_to_string(&csv).unwrap();
-    assert_eq!(rows.lines().count(), 1 + 17 * 16 / 2);
-    assert!(rows.lines().nth(1).unwrap().starts_with("0,1,3,"));
-    let check = netavail(&["verify", topo.to_str().unwrap(), sets.to_str().unwrap()]);
-    assert!(check.status.success(), "{}", stdout(&check));
-    assert!(sets.join("meta.json").exists());
-}
-
 /// Path a-b-c with links: a and c are joined only if a, b, c and both links are up.
 #[test]
-fn run_with_link_prob_lets_links_fail() {
+fn avail_with_link_prob_lets_links_fail() {
     let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run_links");
     std::fs::create_dir_all(&tmp).unwrap();
     let topo = tmp.join("path.json");
@@ -96,16 +69,7 @@ fn run_with_link_prob_lets_links_fail() {
     .unwrap();
     let topo = topo.to_str().unwrap();
 
-    let out = netavail(&[
-        "run",
-        topo,
-        "--avail",
-        "path_sdp",
-        "--p",
-        "0.9",
-        "--link-prob",
-        "0.8",
-    ]);
+    let out = netavail(&["avail", topo, "--p", "0.9", "--link-prob", "0.8"]);
 
     assert!(out.status.success());
     let csv = stdout(&out);
@@ -114,29 +78,27 @@ fn run_with_link_prob_lets_links_fail() {
         .skip(1)
         .map(|l| l.split(',').collect())
         .collect();
-    // Link nodes 3 and 4 never appear as a source or destination
+    // Link nodes never appear as a source or destination
     let pairs: Vec<(&str, &str)> = rows.iter().map(|r| (r[0], r[1])).collect();
-    assert_eq!(pairs, [("0", "1"), ("0", "2"), ("1", "2")]);
-    let a_to_c: f64 = rows[1][4].parse().unwrap();
+    assert_eq!(pairs, [("a", "b"), ("a", "c"), ("b", "c")]);
+    let a_to_c: f64 = rows[1][2].parse().unwrap();
     assert!(
         (a_to_c - 0.9f64.powi(3) * 0.8f64.powi(2)).abs() < 1e-12,
         "{a_to_c}"
     );
 
-    let bad = netavail(&["run", topo, "--link-prob", "1.5"]);
+    let bad = netavail(&["avail", topo, "--link-prob", "1.5"]);
     assert!(!bad.status.success());
     let stderr = String::from_utf8_lossy(&bad.stderr);
     assert!(
         stderr.contains("invalid value '1.5' for '--link-prob"),
         "{stderr}"
     );
-    let export = netavail(&["run", topo, "--link-prob", "0.8", "--sets-dir", "x"]);
-    assert!(!export.status.success());
 }
 
 /// Path a-b-c whose nodes and links carry their own probabilities in the file.
 #[test]
-fn run_with_file_uses_each_node_and_link_probability() {
+fn avail_with_file_uses_each_node_and_link_probability() {
     let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run_file");
     std::fs::create_dir_all(&tmp).unwrap();
     let topo = tmp.join("path.json");
@@ -149,26 +111,14 @@ fn run_with_file_uses_each_node_and_link_probability() {
     .unwrap();
     let topo = topo.to_str().unwrap();
 
-    let out = netavail(&[
-        "run",
-        topo,
-        "--avail",
-        "path_sdp",
-        "--p",
-        "0.9,file",
-        "--link-prob",
-        "file",
-    ]);
+    let out = netavail(&["avail", topo, "--p", "0.9,file", "--link-prob", "file"]);
 
     assert!(out.status.success());
     let csv = stdout(&out);
     let mut lines = csv.lines();
     let header = lines.next().unwrap();
-    assert!(
-        header.contains(",0.9 Availability,file Availability,"),
-        "{header}"
-    );
-    let a_to_c: Vec<f64> = lines.nth(1).unwrap().split(',').collect::<Vec<_>>()[4..6]
+    assert_eq!(header, "source,target,0.9 Availability,file Availability");
+    let a_to_c: Vec<f64> = lines.nth(1).unwrap().split(',').collect::<Vec<_>>()[2..4]
         .iter()
         .map(|v| v.parse().unwrap())
         .collect();
@@ -177,24 +127,24 @@ fn run_with_file_uses_each_node_and_link_probability() {
         assert!((got - want).abs() < 1e-12, "{got} vs {want}");
     }
 
-    let bad = netavail(&["run", topo, "--p", "high"]);
+    let bad = netavail(&["avail", topo, "--p", "high"]);
     assert!(!bad.status.success());
 }
 
 /// Links that never fail give the same availabilities as no link failures.
 #[test]
-fn run_with_perfect_links_matches_run_without_links() {
+fn avail_with_perfect_links_matches_avail_without_links() {
     let topo = reference_dir().join("topology.json");
     let topo = topo.to_str().unwrap();
     let availabilities = |extra: &[&str]| -> Vec<f64> {
-        let mut args = vec!["run", topo, "--avail", "path_sdp", "--p", "0.9"];
+        let mut args = vec!["avail", topo, "--p", "0.9"];
         args.extend_from_slice(extra);
         let out = netavail(&args);
         assert!(out.status.success());
         stdout(&out)
             .lines()
             .skip(1)
-            .map(|l| l.split(',').nth(4).unwrap().parse().unwrap())
+            .map(|l| l.split(',').nth(2).unwrap().parse().unwrap())
             .collect()
     };
 
@@ -209,17 +159,14 @@ fn run_with_perfect_links_matches_run_without_links() {
 
 /// One thread and several threads give the same rows in the same order.
 #[test]
-fn run_threads_do_not_change_results() {
+fn avail_threads_do_not_change_results() {
     let topo = reference_dir().join("topology.json");
     let topo = topo.to_str().unwrap();
-    // Columns: source,target,paths,cuts,<p>,paths_ms,cuts_ms,prepare_ms,evaluate_ms,error
-    let rows = |threads: &str| -> Vec<String> {
+    let rows = |threads: &str| -> String {
         let args = [
-            "run",
+            "avail",
             topo,
-            "--cuts",
-            "decision_tree",
-            "--avail",
+            "--algo",
             "cut_disjoint",
             "--p",
             "0.9",
@@ -229,12 +176,6 @@ fn run_threads_do_not_change_results() {
         let out = netavail(&args);
         assert!(out.status.success());
         stdout(&out)
-            .lines()
-            .map(|l| {
-                let cells: Vec<_> = l.split(',').collect();
-                [&cells[..5], &cells[9..]].concat().join(",")
-            })
-            .collect()
     };
 
     assert_eq!(rows("1"), rows("4"));
@@ -368,4 +309,71 @@ fn paths_and_cuts_for_every_pair_write_reference_csv() {
         "{}",
         stdout(&check)
     );
+}
+
+#[test]
+fn avail_for_one_pair_prints_a_line_per_p() {
+    let out = netavail(&["avail", &germany_17(), "0", "16"]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    let lines: Vec<Vec<&str>> = text
+        .lines()
+        .map(|l| l.split_whitespace().collect())
+        .collect();
+    assert_eq!(lines[0], ["p", "availability"]);
+    let ps: Vec<&str> = lines[1..].iter().map(|l| l[0]).collect();
+    assert_eq!(ps, ["0.9", "0.99", "0.999", "0.9999"]);
+    let a: f64 = lines[1][1].parse().unwrap();
+    assert!((a - 0.797417379).abs() < 1e-9, "{a}");
+    assert!(
+        stderr(&out).starts_with("Germany_17: 1 pair in "),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn avail_for_every_pair_matches_the_reference() {
+    let reference =
+        std::fs::read_to_string(reference_dir().join("Availability_Germany_17.csv")).unwrap();
+    let table = |csv: &str| -> Vec<Vec<String>> {
+        csv.lines()
+            .map(|l| l.split(',').map(str::to_string).collect())
+            .collect()
+    };
+    let want = table(&reference);
+
+    for algo in ["path_sdp", "path_disjoint", "cut_disjoint"] {
+        let out = netavail(&["avail", &germany_17(), "--algo", algo]);
+
+        assert!(out.status.success(), "{algo}: {}", stderr(&out));
+        let got = table(&stdout(&out));
+        assert_eq!(got[0], want[0], "{algo}");
+        assert_eq!(got.len(), want.len(), "{algo}");
+        for (g, w) in got[1..].iter().zip(&want[1..]) {
+            assert_eq!(g[..2], w[..2], "{algo}");
+            for (gv, wv) in g[2..].iter().zip(&w[2..]) {
+                let (gv, wv): (f64, f64) = (gv.parse().unwrap(), wv.parse().unwrap());
+                assert!((gv - wv).abs() < 1e-9, "{algo} {g:?} vs {w:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn avail_rejects_an_unknown_algorithm() {
+    let out = netavail(&["avail", &germany_17(), "0", "16", "--algo", "nope"]);
+
+    assert!(!out.status.success());
+    assert!(
+        stderr(&out).contains("see `netavail algorithms`"),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn run_is_gone() {
+    assert!(!netavail(&["run", &germany_17()]).status.success());
 }

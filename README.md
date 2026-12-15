@@ -14,12 +14,13 @@ in your browser.
 
 ```sh
 cargo run --release -p netavail-cli -- algorithms
-cargo run --release -p netavail-cli -- run tests/reference/Germany_17/topology.json --out results.csv
+cargo run --release -p netavail-cli -- cuts tests/reference/Germany_17/topology.json 0 16
+cargo run --release -p netavail-cli -- avail tests/reference/Germany_17/topology.json --out availability.csv
 cargo run --release -p netavail-cli -- verify tests/reference/Germany_17/topology.json tests/reference/Germany_17
 ```
 
-`run` writes one row per node pair with the time of each stage; `--sets-dir DIR` also
-exports the sets. Speed compared with the original C++: [tools/cpp_baseline](tools/cpp_baseline/README.md).
+With SRC and DST, `paths`, `cuts` and `avail` print one pair; without them they write a CSV
+for every pair. Speed compared with the original C++: [tools/cpp_baseline](tools/cpp_baseline/README.md).
 
 ## Origin
 
