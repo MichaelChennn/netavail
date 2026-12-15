@@ -88,41 +88,30 @@ impl Control for StageTimer<'_> {
     }
 }
 
-/// One row per pair: counts, one availability column per scenario, stage times in ms, error.
-///
-/// Availability columns are named like the reference answers (`0.9 Availability`);
-/// a scenario from the file's probabilities is `file Availability`.
-pub fn results_csv(probs: &[Prob], reports: &[PairReport]) -> String {
-    let mut out = String::from("source,target,paths,cuts");
-    for p in probs {
-        write!(out, ",{p} Availability").unwrap();
-    }
-    out.push_str(",paths_ms,cuts_ms,prepare_ms,evaluate_ms,error\n");
-
+/// `bench --out`: one row per algorithm and pair with set counts, stage times in ms and error.
+/// Nodes are written as `ids[node]`.
+pub fn times_csv(ids: &[&str], rows: &[(&str, PairReport)]) -> String {
+    let mut out = String::from(
+        "algo,source,target,paths,cuts,paths_ms,cuts_ms,prepare_ms,evaluate_ms,error\n",
+    );
     let opt = |v: Option<usize>| v.map(|v| v.to_string()).unwrap_or_default();
     let ms = |v: Option<f64>| v.map(|v| format!("{v:.3}")).unwrap_or_default();
-    for PairReport {
-        result: r,
-        times: t,
-    } in reports
+    for (
+        algo,
+        PairReport {
+            result: r,
+            times: t,
+        },
+    ) in rows
     {
-        write!(
-            out,
-            "{},{},{},{}",
-            r.src,
-            r.dst,
-            opt(r.path_count),
-            opt(r.cut_count)
-        )
-        .unwrap();
-        for i in 0..probs.len() {
-            let value = r.availability.get(i).map(|a| a.to_string());
-            write!(out, ",{}", value.unwrap_or_default()).unwrap();
-        }
         let error = r.error.as_ref().map(|e| e.to_string()).unwrap_or_default();
         writeln!(
             out,
-            ",{},{},{},{},{}",
+            "{algo},{},{},{},{},{},{},{},{},{}",
+            ids[r.src as usize],
+            ids[r.dst as usize],
+            opt(r.path_count),
+            opt(r.cut_count),
             ms(t.paths_ms),
             ms(t.cuts_ms),
             ms(t.prepare_ms),
@@ -272,7 +261,7 @@ mod tests {
     }
 
     #[test]
-    fn results_csv_has_one_row_per_pair_and_blank_cells_for_missing_values() {
+    fn times_csv_has_one_row_per_algorithm_and_pair_and_blank_cells_for_missing_values() {
         let ok = PairReport {
             result: PairResult {
                 src: 0,
@@ -305,14 +294,13 @@ mod tests {
             times: StageTimes::default(),
         };
 
-        let csv = results_csv(&[Prob::Uniform(0.9), Prob::File], &[ok, failed]);
+        let csv = times_csv(&["a", "b", "c"], &[("path_sdp", ok), ("path_sdp", failed)]);
 
         assert_eq!(
             csv,
-            "source,target,paths,cuts,0.9 Availability,file Availability,\
-             paths_ms,cuts_ms,prepare_ms,evaluate_ms,error\n\
-             0,2,1,3,0.125,0.5,1.500,0.250,,0.001,\n\
-             1,2,4,,,,,,,,\"scenario 1 has probabilities for 2 nodes, the graph has 3\"\n"
+            "algo,source,target,paths,cuts,paths_ms,cuts_ms,prepare_ms,evaluate_ms,error\n\
+             path_sdp,a,c,1,3,1.500,0.250,,0.001,\n\
+             path_sdp,b,c,4,,,,,,\"scenario 1 has probabilities for 2 nodes, the graph has 3\"\n"
         );
     }
 

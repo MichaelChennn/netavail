@@ -520,3 +520,111 @@ fn a_built_in_name_works_like_its_file() {
         stderr(&unknown)
     );
 }
+
+/// The row of `algo` in a bench table, split into cells.
+fn bench_row(table: &str, algo: &str) -> Vec<String> {
+    let line = table
+        .lines()
+        .find(|l| l.split_whitespace().next() == Some(algo))
+        .unwrap_or_else(|| panic!("no row for {algo}\n{table}"));
+    line.split_whitespace().map(str::to_string).collect()
+}
+
+#[test]
+fn bench_times_cut_algorithms_and_checks_they_agree() {
+    let out = netavail(&[
+        "bench",
+        "Germany_17",
+        "--algo",
+        "decision_tree,shannon",
+        "--repeat",
+        "2",
+    ]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let table = stdout(&out);
+    assert!(
+        table.starts_with("Germany_17: 136 pairs, fastest of 2 runs, 1 thread\n\n"),
+        "{table}"
+    );
+    let header = table.lines().nth(2).unwrap();
+    assert!(header.starts_with("algo "), "{header}");
+    assert!(
+        header.contains("total ms") && header.ends_with("result"),
+        "{header}"
+    );
+    let first = bench_row(&table, "decision_tree");
+    assert_eq!(first[1], "cuts");
+    assert_eq!(first.last().unwrap(), "reference");
+    // Columns: algo kind total paths cuts prepare evaluate result
+    assert_eq!(first[5..7], ["-", "-"]);
+    assert_eq!(bench_row(&table, "shannon").last().unwrap(), "same");
+}
+
+#[test]
+fn bench_compares_each_kind_on_its_own() {
+    let out = netavail(&[
+        "bench",
+        "Germany_17",
+        "0",
+        "16",
+        "--algo",
+        "dfs,path_sdp,cut_disjoint",
+    ]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let table = stdout(&out);
+    assert!(
+        table.starts_with("Germany_17: 1 pair, 1 run, 1 thread\n"),
+        "{table}"
+    );
+    assert_eq!(bench_row(&table, "dfs")[1], "paths");
+    assert_eq!(bench_row(&table, "dfs").last().unwrap(), "reference");
+    assert_eq!(bench_row(&table, "path_sdp").last().unwrap(), "reference");
+    assert_eq!(bench_row(&table, "cut_disjoint").last().unwrap(), "same");
+    assert!(
+        table.ends_with("cut_disjoint takes its cut sets from decision_tree (--cut-algo).\n"),
+        "{table}"
+    );
+}
+
+#[test]
+fn bench_out_writes_a_row_per_algorithm_and_pair() {
+    let dir = tmp_dir("bench_out");
+    let file = dir.join("times.csv");
+
+    let out = netavail(&[
+        "bench",
+        "Germany_17",
+        "--algo",
+        "decision_tree,path_sdp",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let csv = std::fs::read_to_string(&file).unwrap();
+    let lines: Vec<&str> = csv.lines().collect();
+    assert_eq!(
+        lines[0],
+        "algo,source,target,paths,cuts,paths_ms,cuts_ms,prepare_ms,evaluate_ms,error"
+    );
+    assert_eq!(lines.len(), 1 + 2 * 136);
+    assert!(lines[1].starts_with("decision_tree,0,1,3,"), "{}", lines[1]);
+    assert!(lines[137].starts_with("path_sdp,0,1,3,,"), "{}", lines[137]);
+}
+
+#[test]
+fn bench_needs_known_algorithms() {
+    let missing = netavail(&["bench", "Germany_17"]);
+    assert!(!missing.status.success());
+    assert!(stderr(&missing).contains("--algo"), "{}", stderr(&missing));
+
+    let unknown = netavail(&["bench", "Germany_17", "--algo", "dfs,nope"]);
+    assert!(!unknown.status.success());
+    assert!(
+        stderr(&unknown).contains("unknown algorithm \"nope\"; see `netavail algorithms`"),
+        "{}",
+        stderr(&unknown)
+    );
+}

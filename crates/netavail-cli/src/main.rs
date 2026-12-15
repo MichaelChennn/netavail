@@ -1,5 +1,6 @@
 //! `netavail` command line (architecture.md §6; D41).
 
+mod bench;
 mod examples;
 
 use std::collections::HashMap;
@@ -115,6 +116,8 @@ enum Command {
     },
     /// Availability: the probability that SRC can reach DST
     Avail(AvailArgs),
+    /// Time algorithms against each other and check that their results agree
+    Bench(bench::BenchArgs),
     /// List the algorithms you can pass to --algo and --cut-algo
     Algorithms,
     /// List the built-in example topologies and where they come from
@@ -145,15 +148,18 @@ fn main() -> ExitCode {
             batch,
         } => in_pool(batch.threads, || {
             sets(&target, SetKind::Paths, &algo, batch.out)
-        }),
+        })
+        .map(|()| true),
         Command::Cuts {
             target,
             algo,
             batch,
         } => in_pool(batch.threads, || {
             sets(&target, SetKind::Cuts, &algo, batch.out)
-        }),
-        Command::Avail(args) => in_pool(args.batch.threads, || avail(&args)),
+        })
+        .map(|()| true),
+        Command::Avail(args) => in_pool(args.batch.threads, || avail(&args)).map(|()| true),
+        Command::Bench(args) => in_pool(args.threads, || bench::bench(&args)),
         Command::Verify {
             topology,
             reference_dir,
@@ -169,13 +175,13 @@ fn main() -> ExitCode {
     }
 }
 
-/// Runs `f` on a pool of `threads` workers (0: one per CPU core); `Ok(true)` if it succeeds.
-fn in_pool(threads: usize, f: impl FnOnce() -> Result<()> + Send) -> Result<bool> {
+/// Runs `f` on a pool of `threads` workers (0: one per CPU core).
+fn in_pool<T: Send>(threads: usize, f: impl FnOnce() -> Result<T> + Send) -> Result<T> {
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
         .build()
         .context("starting the thread pool")?;
-    pool.install(f).map(|()| true)
+    pool.install(f)
 }
 
 fn algorithms_table() -> String {
@@ -285,8 +291,7 @@ fn compute<T: Send>(
     f: impl Fn(NodeId, NodeId) -> Result<T> + Sync,
 ) -> Result<Vec<PairOutput<T>>> {
     if !one_pair {
-        ctrlc::set_handler(|| CANCELLED.store(true, Ordering::Relaxed))
-            .context("installing the Ctrl-C handler")?;
+        watch_ctrl_c()?;
     }
     let started = clock();
     let outputs = map_pairs(pairs, &CtrlC, |src, dst| ((src, dst), f(src, dst)));
@@ -579,6 +584,12 @@ fn write_out(out: Option<PathBuf>, text: &str) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// From now on Ctrl-C stops starting new pairs instead of killing the process.
+fn watch_ctrl_c() -> Result<()> {
+    ctrlc::set_handler(|| CANCELLED.store(true, Ordering::Relaxed))
+        .context("installing the Ctrl-C handler")
 }
 
 /// Set by Ctrl-C; pairs already finished are still written out.
