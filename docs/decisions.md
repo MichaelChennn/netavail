@@ -278,7 +278,7 @@ core 稳定之前，前端只是一个用来验证的 demo：原生 TS + Vite，
 
 正式界面等 core 稳定后重新设计，demo 代码届时丢弃。D17 的多 Worker 并行到那时再实现。
 
-## D33 CLI（已定）
+## D33 CLI（已作废，被 D41 取代）
 
 用 clap 解析命令行参数，一共三个子命令：
 
@@ -501,7 +501,56 @@ code review（`c14517e..3ad0c07`）后修改：
 不做：
 - `verify --max-terms`：价值低。
 - 缓存计数和淘汰的复杂度是节点对数的平方（D39）：只有要支持很大的拓扑时才需要。
-- CLI 只算一个节点对的参数（如 `--pair`）：等真要做单对比较时再加。
+- ~~CLI 只算一个节点对的参数（如 `--pair`）：等真要做单对比较时再加。~~ 已作废：D41 改为子命令直接接受节点对。
+
+---
+
+## D41 CLI 面向新用户重新设计（已定，2026-12-15）
+
+起因：用户以新用户身份看 README，发现命令太长、看不懂，查 Germany_17 0→16 的割集要先算全部节点对再从文件里找。先理清 user stories，再改 CLI。取代 D33，也推翻了 D40 里"不做 `--pair`"那条。
+
+用户和分工：
+- 主要用户是做网络可靠性研究的人（懂路集、割集、可用度，不懂 Rust），也照顾只想要一个可用度数字的运维人员：不选算法也能算出结果。
+- CLI 负责：终端里快速查一两对、整个拓扑批量算并导出 CSV、比较算法耗时。NetworkX、pickle 交给以后的 Python 包；拓扑管理和可视化交给网页。
+
+user stories（编号对应 pyrbd-suite 功能对照表）：
+- 要做：查一对的路集、割集、可用度（1–3）；全部节点对的可用度（4）；比较算法和 benchmark（5、17，合成 `bench`）；并行（6）；每个节点自己的概率（7，改拓扑 JSON 的 `prob` 再用 `--p file`，不加参数）；链路故障（8）；读写拓扑 JSON（12）；导出、导入集合（13、14）；`verify`、`algorithms`（18、19）；内置示例拓扑；不装 Rust 也能用。
+- 不做：布尔表达式（9，暂时不做）；debug 输出（10）；pickle 和 NetworkX（11、16，交给 Python 包）；拓扑管理（15，属于服务器和网页）。
+
+命令：
+
+```
+netavail paths  <topo> [SRC DST] [--algo ID]
+netavail cuts   <topo> [SRC DST] [--algo ID]
+netavail avail  <topo> [SRC DST] [--algo ID] [--cut-algo ID] [--p ...] [--link-prob ...]
+                                 [--sets DIR] [--save-sets DIR]
+netavail bench  <topo> --algo a,b,c [--repeat N] [--out times.csv]
+netavail algorithms
+netavail topologies
+netavail verify <topo> <参考答案目录>      # 在 -h 里隐藏
+```
+
+- 删掉 `run`。不写节点对就是全部节点对（i < j）。`--threads`、`--out` 保留，含义不变。
+- `--algo` 选本子命令那一步的算法。默认：路集 `dfs`，割集 `decision_tree`，可用度 `path_sdp`。`avail` 用到割集的算法（`cut_disjoint`）时，割集默认 `decision_tree`，可以用 `--cut-algo` 换。可选值看 `netavail algorithms`。
+- `--p` 默认仍是 `0.9,0.99,0.999,0.9999`；`--link-prob` 不变。
+- 节点：输入和输出都用拓扑 JSON 里的 `id`（现在输出的是内部编号，示例拓扑里两者恰好相同）。输入找不到 id 时按 `label` 找，还找不到就报错并列出可选节点。
+- 输出：查一对时打印给人看的文本（一行一个集合，最后一行写总数）；全部节点对时输出 CSV，默认到 stdout，`--out` 写文件；`paths`、`cuts` 的 CSV 用参考答案格式（`source,target,mincutsets,length` 等）。暂不做 JSON 输出。
+- 耗时：普通命令在 stderr 打印一行总耗时（如 `136 pairs in 0.8 ms`），不混进 CSV。`bench` 在终端打印每个算法的汇总（总耗时、各阶段耗时、结果是否一致），`--repeat N` 取最快一次，`--out` 写每个节点对、每个阶段的耗时 CSV（原来 `run` 的那种）。`avail` 一次只用一个算法。
+- 集合：`--save-sets DIR` 导出，格式同原来的 `--sets-dir`（参考答案格式 + `meta.json`）；`avail --sets DIR` 读入导出的路集或割集，跳过求集合，直接算可用度。
+
+内置示例拓扑：
+- 把 `web/public/topologies/` 的 16 个拓扑（共 148 KB）编进程序。`<topo>` 是存在的文件路径时读文件，否则当作内置示例名。用户自己的 JSON 放哪里都行。
+- `netavail topologies` 列出示例和来源，README 也写一节。来源以 Fast-MCS 论文（arXiv:2602.16686）Table I 为准：
+  - SNDlib（S. Orlowski et al., "SNDlib 1.0—Survivable Network Design Library", Networks 55(3), 2010）：Germany_17、polska、Nobel_EU；表外的 dfn-bwin、Germany_50、zib54 用户已在 SNDlib 核对。
+  - Internet Topology Zoo（S. Knight et al., IEEE JSAC 29(9), 2011）：Abilene、HiberniaUk。
+  - S. K. Patri, Physical Network Information, github.com/SaiPatri/PhyNWInfo：Spain、USA_26、Austria_24、Sweden、Norway、india35、janos-us-ca、pioro40。
+
+安装和文档：
+- 打 git tag（如 `v0.1.0`）时由 GitHub Actions 编译 Linux、macOS、Windows 版本发布到 Releases；README 第一步是下载，`cargo install --git` 作为另一种方式。
+- README 重写顺序：安装、三四个常用例子、示例拓扑和来源、拓扑 JSON 格式、开发者章节（`cargo`、`verify`）。
+- 帮助文字改成新用户看得懂的话：每个参数说清是什么、能填什么。
+
+实现顺序（每步单独提交）：拆子命令和单对查询 → 内置示例 → `bench` → README → Releases。
 
 ---
 

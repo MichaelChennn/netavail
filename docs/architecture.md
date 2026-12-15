@@ -293,16 +293,20 @@ web/
     └── pkg/                   # wasm-pack 产物，不提交
 ```
 
-## 6. CLI（D33）
+## 6. CLI（D41）
 
 ```
-netavail algorithms
-netavail run <topology.json> --paths dfs [--cuts ID] [--avail ID] --p 0.9,0.99,0.999,0.9999
-             [--link-prob Q|file] [--threads N] [--out results.csv] [--sets-dir DIR]
-netavail verify <topology.json> <参考答案目录>
+netavail paths  <topo> [SRC DST] [--algo ID]
+netavail cuts   <topo> [SRC DST] [--algo ID]
+netavail avail  <topo> [SRC DST] [--algo ID] [--cut-algo ID] [--p 0.9,0.99,...|file]
+                                 [--link-prob Q|file] [--sets DIR] [--save-sets DIR]
+netavail bench  <topo> --algo a,b,c [--repeat N] [--out times.csv]
+netavail algorithms | topologies | verify（verify 在 -h 里隐藏）
 ```
 
-`--p` 里的每一项是一个场景，写 `file` 表示每个节点用拓扑文件里自己的 prob；结果 CSV 里对应的列叫 `file Availability`。`run` 输出的 CSV 包含每对、每个阶段的耗时。正式的性能测试用 criterion；浏览器里测到的时间只适合在同一台机器上比较算法之间的相对快慢。
+所有计算子命令都有 `--threads N` 和 `--out FILE`。`<topo>` 是文件路径，或者内置示例名（`netavail topologies` 列出示例和来源）。不写节点对就算全部节点对。节点用拓扑 JSON 的 `id`，找不到时按 `label`。查一对时打印给人看的文本，全部节点对时输出 CSV；总耗时写到 stderr。`bench` 比较多种算法的耗时和结果，正式的性能测试仍用 criterion；浏览器里测到的时间只适合在同一台机器上比较算法之间的相对快慢。
+
+（D41 之前是 `algorithms / run / verify` 三个子命令，见 D33。）
 
 ## 7. 测试（D9、D34）
 
@@ -351,6 +355,7 @@ pages.yml（push 到 main）
 | 4 | 其余割集算法、`path_disjoint`、`path_sdp`、链路故障（`to_link_graph`） | 全部参考答案对上 |
 | 5 | 5a core `run_all` 接 rayon + CLI `--threads` ✅；5b 浏览器 Worker 池（动态分配节点对、按 Worker 路由重算、缓存 LRU 上限、取消时给正在算的 Worker 1 秒宽限）✅；5c 正式界面原型、5d 按原型实现正式界面：等用户设计界面后再做（D39） | 并行结果与串行一致，报告 Austria_24、Sweden 全部节点对的加速比 ✅；N 个 Worker 与 1 个结果一致，取消后已算完节点对的缓存保留 ✅；正式界面按确认的原型实现，线上 8 个小拓扑与参考答案一致，CI 和 Pages 全绿 |
 | 6 | 剩余后端：节点和链路可以用拓扑文件里的概率（`file` 场景）；`Topology` 写出 JSON；链路图的 `Layer` 第一次用到时才建；`path_sdp_parallel`（只在 CLI 中有） | 统一的 p 和全部写同一个 p 的 file 场景结果逐位相同；写出再读回的拓扑和原来一致；`path_sdp_parallel` 和 `path_sdp` 结果逐位相同；CI 和 Pages 全绿 ✅（D40） |
+| 7 | CLI 面向新用户（D41）：拆成 `paths`/`cuts`/`avail`/`bench` 子命令，支持单对查询；内置 16 个示例拓扑并注明来源；README 重写；GitHub Releases 发布预编译版本 | 新用户不装 Rust，按 README 三分钟内查到 Germany_17 0→16 的割集；CI 和 Pages 全绿 |
 | 以后 | `netavail-py`、桌面版 | 待定 |
 
 ## 10. 待定问题
