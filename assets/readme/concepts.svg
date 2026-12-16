@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc">
+<title id="title">Path sets, cut sets and availability</title>
+<desc id="desc">A five-node network from S to D. Minimal path sets: S,a,D and S,b,c,D. Minimal cut sets: S, D, a and b, a and c. With every node up with probability 0.9, S reaches D with probability 0.79461.</desc>
+<rect width="1200" height="480" rx="16" fill="#fafaf7"/>
+<g transform="translate(64 0)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="0" y="76" font-size="28" font-weight="700" fill="#16181d">Path set</text>
+<text x="0" y="112" font-size="20" fill="#6b6f76">Nodes that, when all up,</text>
+<text x="0" y="140" font-size="20" fill="#6b6f76">connect S to D.</text>
+<g transform="translate(0 150)">
+<line x1="40" y1="110" x2="168" y2="50" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="168" y1="50" x2="296" y2="110" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="40" y1="110" x2="128" y2="170" stroke="#2f6f9f" stroke-width="4"/>
+<line x1="128" y1="170" x2="220" y2="170" stroke="#2f6f9f" stroke-width="4"/>
+<line x1="220" y1="170" x2="296" y2="110" stroke="#2f6f9f" stroke-width="4"/>
+<circle cx="40" cy="110" r="20" fill="#2f6f9f" stroke="#2f6f9f" stroke-width="2"/>
+<text x="40" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#ffffff">S</text>
+<circle cx="168" cy="50" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="168" y="57" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">a</text>
+<circle cx="128" cy="170" r="20" fill="#2f6f9f" stroke="#2f6f9f" stroke-width="2"/>
+<text x="128" y="177" font-size="20" font-weight="600" text-anchor="middle" fill="#ffffff">b</text>
+<circle cx="220" cy="170" r="20" fill="#2f6f9f" stroke="#2f6f9f" stroke-width="2"/>
+<text x="220" y="177" font-size="20" font-weight="600" text-anchor="middle" fill="#ffffff">c</text>
+<circle cx="296" cy="110" r="20" fill="#2f6f9f" stroke="#2f6f9f" stroke-width="2"/>
+<text x="296" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#ffffff">D</text>
+</g>
+<text x="0" y="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#16181d">{S,a,D}  <tspan font-weight="700" fill="#2f6f9f">{S,b,c,D}</tspan></text>
+<text x="0" y="432" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#6b6f76">2 minimal path sets</text>
+</g>
+<g transform="translate(448 0)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="0" y="76" font-size="28" font-weight="700" fill="#16181d">Cut set</text>
+<text x="0" y="112" font-size="20" fill="#6b6f76">Nodes that, when all down,</text>
+<text x="0" y="140" font-size="20" fill="#6b6f76">cut S off from D.</text>
+<g transform="translate(0 150)">
+<line x1="40" y1="110" x2="168" y2="50" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="168" y1="50" x2="296" y2="110" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="40" y1="110" x2="128" y2="170" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="128" y1="170" x2="220" y2="170" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="220" y1="170" x2="296" y2="110" stroke="#c9ccd1" stroke-width="2"/>
+<circle cx="40" cy="110" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="40" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">S</text>
+<circle cx="168" cy="50" r="20" fill="#b4443a" stroke="#b4443a" stroke-width="2"/>
+<text x="168" y="57" font-size="20" font-weight="600" text-anchor="middle" fill="#ffffff">a</text>
+<circle cx="128" cy="170" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="128" y="177" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">b</text>
+<circle cx="220" cy="170" r="20" fill="#b4443a" stroke="#b4443a" stroke-width="2"/>
+<text x="220" y="177" font-size="20" font-weight="600" text-anchor="middle" fill="#ffffff">c</text>
+<circle cx="296" cy="110" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="296" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">D</text>
+</g>
+<text x="0" y="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#16181d">{S}  {D}  {a,b}  <tspan font-weight="700" fill="#b4443a">{a,c}</tspan></text>
+<text x="0" y="432" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#6b6f76">4 minimal cut sets</text>
+</g>
+<g transform="translate(832 0)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="0" y="76" font-size="28" font-weight="700" fill="#16181d">Availability</text>
+<text x="0" y="112" font-size="20" fill="#6b6f76">Chance that S reaches D</text>
+<text x="0" y="140" font-size="20" fill="#6b6f76">when each node is up with p.</text>
+<g transform="translate(0 150)">
+<line x1="40" y1="110" x2="168" y2="50" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="168" y1="50" x2="296" y2="110" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="40" y1="110" x2="128" y2="170" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="128" y1="170" x2="220" y2="170" stroke="#c9ccd1" stroke-width="2"/>
+<line x1="220" y1="170" x2="296" y2="110" stroke="#c9ccd1" stroke-width="2"/>
+<circle cx="40" cy="110" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="40" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">S</text>
+<circle cx="168" cy="50" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="168" y="57" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">a</text>
+<circle cx="128" cy="170" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="128" y="177" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">b</text>
+<circle cx="220" cy="170" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="220" y="177" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">c</text>
+<circle cx="296" cy="110" r="20" fill="#fafaf7" stroke="#6b6f76" stroke-width="2"/>
+<text x="296" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#16181d">D</text>
+</g>
+<text x="0" y="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#16181d">p = 0.9  →  <tspan font-weight="700">0.79461</tspan></text>
+<text x="0" y="432" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#6b6f76">computed from the sets</text>
+</g>
+</svg>
