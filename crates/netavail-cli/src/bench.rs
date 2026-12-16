@@ -242,8 +242,7 @@ fn verdict(
 fn ms(v: Option<f64>) -> String {
     match v {
         None => "-".to_string(),
-        Some(v) if v < 1.0 => format!("{v:.3}"),
-        Some(v) => format!("{v:.1}"),
+        Some(v) => crate::significant(v, 3),
     }
 }
 

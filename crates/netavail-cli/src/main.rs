@@ -274,9 +274,22 @@ fn report_time(topo: &Topology, pairs: usize, ms: f64, failed: usize) {
         f => format!(" ({f} failed)"),
     };
     eprintln!(
-        "{}: {pairs} {noun} in {ms:.1} ms{failed}",
-        display_name(topo)
+        "{}: {pairs} {noun} in {}{failed}",
+        display_name(topo),
+        duration(ms)
     );
+}
+
+/// A time in ms as 3 significant digits, in µs, ms or s.
+fn duration(ms: f64) -> String {
+    // Compare with 999.5 so that rounding never prints "1000 µs".
+    if ms * 1000.0 < 999.5 {
+        format!("{} µs", significant(ms * 1000.0, 3))
+    } else if ms < 999.5 {
+        format!("{} ms", significant(ms, 3))
+    } else {
+        format!("{} s", significant(ms / 1000.0, 3))
+    }
 }
 
 /// A pair and what was computed for it; `None` if it failed.
@@ -474,11 +487,16 @@ fn avail(args: &AvailArgs) -> Result<()> {
 }
 
 /// `x` rounded to `digits` significant digits, trailing zeros kept.
-fn significant(x: f64, digits: i32) -> String {
+pub(crate) fn significant(x: f64, digits: i32) -> String {
     if x == 0.0 || !x.is_finite() {
         return x.to_string();
     }
-    let magnitude = x.abs().log10().floor() as i32;
+    let mut magnitude = x.abs().log10().floor() as i32;
+    // Rounding can carry into a new digit: 0.99996 becomes 1.00, not 1.000.
+    let decimals = (digits - 1 - magnitude).max(0) as usize;
+    if format!("{x:.decimals$}").parse::<f64>().unwrap().abs() >= 10f64.powi(magnitude + 1) {
+        magnitude += 1;
+    }
     let decimals = (digits - 1 - magnitude).max(0) as usize;
     format!("{x:.decimals$}")
 }
@@ -666,7 +684,7 @@ fn verify(topology: &Path, dir: &Path) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::significant;
+    use super::{duration, significant};
 
     #[test]
     fn significant_keeps_ten_digits_and_trailing_zeros() {
@@ -675,5 +693,18 @@ mod tests {
         assert_eq!(significant(0.000123456789012, 10), "0.0001234567890");
         assert_eq!(significant(1.0, 10), "1.000000000");
         assert_eq!(significant(0.0, 10), "0");
+        assert_eq!(significant(0.99999999999, 10), "1.000000000");
+    }
+
+    #[test]
+    fn duration_picks_the_unit_and_keeps_three_digits() {
+        assert_eq!(duration(0.0213), "21.3 µs");
+        assert_eq!(duration(0.0009), "0.900 µs");
+        assert_eq!(duration(0.99996), "1.00 ms");
+        assert_eq!(duration(8.4512), "8.45 ms");
+        assert_eq!(duration(120.4), "120 ms");
+        assert_eq!(duration(999.7), "1.00 s");
+        assert_eq!(duration(3214.0), "3.21 s");
+        assert_eq!(duration(0.0), "0 µs");
     }
 }
