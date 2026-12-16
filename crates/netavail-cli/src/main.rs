@@ -201,20 +201,44 @@ fn algorithms_table() -> String {
             .iter()
             .map(|a| ("avail", a.info())),
     );
-    let mut out = format!(
-        "{:<6} {:<18} {:<18} {:>3}  {:<16} {}\n",
-        "kind", "id", "name", "ver", "old names", "summary"
-    );
+    let header = ["kind", "id", "name", "ver", "old names", "summary"];
+    let mut table = vec![header.map(str::to_string).to_vec()];
     for (kind, info) in rows {
-        out += &format!(
-            "{:<6} {:<18} {:<18} {:>3}  {:<16} {}\n",
-            kind,
-            info.id,
-            info.name,
-            info.version,
+        table.push(vec![
+            kind.to_string(),
+            info.id.to_string(),
+            info.name.to_string(),
+            info.version.to_string(),
             info.aliases.join(","),
-            info.summary
-        );
+            info.summary.to_string(),
+        ]);
+    }
+    text_table(&table, &[3])
+}
+
+/// Rows as columns two spaces apart, each as wide as its widest cell.
+/// Columns in `right` are right-aligned; a row may have fewer cells than the header.
+fn text_table(rows: &[Vec<String>], right: &[usize]) -> String {
+    let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let widths: Vec<usize> = (0..columns)
+        .map(|i| {
+            let cells = rows.iter().filter_map(|r| r.get(i));
+            cells.map(|c| c.chars().count()).max().unwrap_or(0)
+        })
+        .collect();
+    let mut out = String::new();
+    for row in rows {
+        let cells: Vec<String> = row
+            .iter()
+            .zip(&widths)
+            .enumerate()
+            .map(|(i, (c, w))| match right.contains(&i) {
+                true => format!("{c:>w$}"),
+                false => format!("{c:<w$}"),
+            })
+            .collect();
+        out += cells.join("  ").trim_end();
+        out.push('\n');
     }
     out
 }
@@ -516,24 +540,7 @@ fn print_availability_table(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRo
         }
         table.push(row);
     }
-    let widths: Vec<usize> = (0..=probs.len())
-        .map(|i| {
-            table
-                .iter()
-                .filter_map(|r| r.get(i))
-                .map(|c| c.chars().count())
-                .max()
-                .unwrap_or(0)
-        })
-        .collect();
-    for row in &table {
-        let cells: Vec<String> = row
-            .iter()
-            .zip(&widths)
-            .map(|(c, w)| format!("{c:<w$}"))
-            .collect();
-        println!("{}", cells.join("  ").trim_end());
-    }
+    print!("{}", text_table(&table, &[]));
 }
 
 /// `x` rounded to `digits` significant digits, trailing zeros kept.

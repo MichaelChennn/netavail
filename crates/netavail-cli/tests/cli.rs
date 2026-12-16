@@ -708,3 +708,16 @@ fn sets_lines_show_how_many_sets_a_pair_has() {
     );
     assert_eq!(text.lines().last().unwrap(), "136 pairs, 1282 cut sets");
 }
+
+#[test]
+fn algorithms_columns_line_up() {
+    let text = stdout(&netavail(&["algorithms"]));
+    let lines: Vec<&str> = text.lines().collect();
+    let column = lines[0].find("summary").unwrap();
+
+    for line in &lines[1..] {
+        let (before, _) = line.split_at(column);
+        assert!(before.ends_with("  "), "{line}");
+        assert_ne!(line.as_bytes()[column], b' ', "{line}");
+    }
+}

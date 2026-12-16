@@ -250,17 +250,17 @@ path_product   cuts       1.09     0.310    0.777           -            -  same
       <div class="label">Example</div>
       <pre><span class="p">$ </span>netavail algorithms</pre>
       <div class="label">Output</div>
-      <pre>kind   id                 name               ver  old names        summary
-paths  dfs                DFS                  1  minimalpaths     Enumerate chordless paths by depth-first search
-cuts   decision_tree      Decision tree        1  cnf_tree         Split the path CNF on the most common node and multiply out the branches
-cuts   shannon            Shannon expansion    1                   Split the path CNF once on the most common node and multiply out both halves
-cuts   path_product       Path product         1  multiplication   Multiply out the path CNF clause by clause, absorbing supersets
-cuts   combination        Combination          1                   Try node combinations of growing size and keep those that cut every path
-cuts   combination_bits   Combination (bits)   1  combination_matrix Combination search that drops known supersets up front and ORs path bitsets
-avail  cut_disjoint       Cut disjoint         1  mcs              Make minimal cut sets disjoint, sum unavailability
-avail  path_disjoint      Path disjoint        1  pathset          Make minimal path sets disjoint, sum availability
-avail  path_sdp           SDP                  1  sdp              Sum of disjoint products over sorted minimal path sets, with decomposition
-avail  path_sdp_parallel  SDP (parallel)       1                   SDP with the products of each path computed in parallel; from 200 paths up</pre>
+      <pre>kind   id                 name                ver  old names           summary
+paths  dfs                DFS                   1  minimalpaths        Enumerate chordless paths by depth-first search
+cuts   decision_tree      Decision tree         1  cnf_tree            Split the path CNF on the most common node and multiply out the branches
+cuts   shannon            Shannon expansion     1                      Split the path CNF once on the most common node and multiply out both halves
+cuts   path_product       Path product          1  multiplication      Multiply out the path CNF clause by clause, absorbing supersets
+cuts   combination        Combination           1                      Try node combinations of growing size and keep those that cut every path
+cuts   combination_bits   Combination (bits)    1  combination_matrix  Combination search that drops known supersets up front and ORs path bitsets
+avail  cut_disjoint       Cut disjoint          1  mcs                 Make minimal cut sets disjoint, sum unavailability
+avail  path_disjoint      Path disjoint         1  pathset             Make minimal path sets disjoint, sum availability
+avail  path_sdp           SDP                   1  sdp                 Sum of disjoint products over sorted minimal path sets, with decomposition
+avail  path_sdp_parallel  SDP (parallel)        1                      SDP with the products of each path computed in parallel; from 200 paths up</pre>
     </section>
 
     <section id="topologies">
