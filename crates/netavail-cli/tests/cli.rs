@@ -281,6 +281,8 @@ fn paths_and_cuts_for_every_pair_write_reference_csv() {
     let cuts_file = tmp.join("Mincutset_Germany_17.csv");
 
     let paths = netavail(&["paths", &topo]);
+    let paths_file = tmp.join("Pathset_Germany_17.csv");
+    let paths_csv = netavail(&["paths", &topo, "--out", paths_file.to_str().unwrap()]);
     let cuts = netavail(&["cuts", &topo, "--out", cuts_file.to_str().unwrap()]);
 
     assert!(paths.status.success() && cuts.status.success());
@@ -289,14 +291,21 @@ fn paths_and_cuts_for_every_pair_write_reference_csv() {
         "{}",
         stderr(&cuts)
     );
-    let csv = stdout(&paths);
+    let text = stdout(&paths);
+    assert!(
+        text.starts_with("0 -> 1: [0, 13, 1], [0, 14, 1], [0, 2, 12, 16, 9, 5, 1]\n"),
+        "{text}"
+    );
+    assert_eq!(text.lines().count(), 136 + 1);
+    assert!(text.lines().last().unwrap().starts_with("136 pairs, "));
+    assert!(paths_csv.status.success() && stdout(&paths_csv).is_empty());
+    let csv = std::fs::read_to_string(&paths_file).unwrap();
     assert!(
         csv.starts_with("source,target,pathsets,length\n0,1,"),
         "{csv}"
     );
     assert_eq!(csv.lines().count(), 1 + 136);
     assert!(stdout(&cuts).is_empty());
-    std::fs::write(tmp.join("Pathset_Germany_17.csv"), csv).unwrap();
     // Every algorithm agrees with what paths and cuts wrote
     let check = netavail(&["verify", &topo, tmp.to_str().unwrap()]);
     assert!(
@@ -627,4 +636,30 @@ fn bench_needs_known_algorithms() {
         "{}",
         stderr(&unknown)
     );
+}
+
+#[test]
+fn out_writes_one_pair_as_csv() {
+    let dir = tmp_dir("one_pair_out");
+    for (cmd, header) in [
+        ("paths", "source,target,pathsets,length"),
+        ("cuts", "source,target,mincutsets,length"),
+        ("avail", "source,target,0.9 Availability"),
+    ] {
+        let file = dir.join(format!("{cmd}.csv"));
+        let out = netavail(&[
+            cmd,
+            "Germany_17",
+            "0",
+            "16",
+            "--out",
+            file.to_str().unwrap(),
+        ]);
+
+        assert!(out.status.success(), "{}", stderr(&out));
+        assert!(stdout(&out).is_empty(), "{}", stdout(&out));
+        let csv = std::fs::read_to_string(&file).unwrap();
+        assert!(csv.starts_with(header), "{csv}");
+        assert_eq!(csv.lines().count(), 2, "{csv}");
+    }
 }

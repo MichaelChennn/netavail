@@ -51,7 +51,7 @@ struct Target {
 /// Options that matter only for every pair.
 #[derive(Args)]
 struct Batch {
-    /// Every pair only: write the CSV to FILE instead of the terminal
+    /// Write the result as CSV to FILE instead of the terminal
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
     /// Every pair only: how many pairs to compute at once; 0 means one per CPU core
@@ -334,7 +334,7 @@ fn dfs() -> &'static dyn PathAlgorithm {
     registry::find_path("dfs").expect("dfs is registered")
 }
 
-/// `paths` and `cuts`: the sets of one pair as text, or of every pair as reference CSV.
+/// `paths` and `cuts`: the sets as text, or as reference CSV with `--out`.
 fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Result<()> {
     let topo = read_topology(&target.topology)?;
     let plan = match kind {
@@ -368,20 +368,34 @@ fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Res
     let families: Vec<SetFamily> = results.into_iter().filter_map(|(_, f)| f).collect();
     let ids = topo.ids();
 
+    if out.is_some() {
+        return write_out(out, &sets_csv(&families, &ids));
+    }
+    let what = match kind {
+        SetKind::Paths => "path",
+        SetKind::Cuts => "cut",
+    };
+    let plural = |n: usize, noun: &str| format!("{n} {noun}{}", if n == 1 { "" } else { "s" });
     if target.src.is_some() {
         let sets = &families[0].sets;
         for set in sets {
             println!("{}", format_set(set, &ids));
         }
-        let what = match kind {
-            SetKind::Paths => "path",
-            SetKind::Cuts => "cut",
-        };
-        let s = if sets.len() == 1 { "" } else { "s" };
-        println!("{} {what} set{s}", sets.len());
+        println!("{}", plural(sets.len(), &format!("{what} set")));
         return Ok(());
     }
-    write_out(out, &sets_csv(&families, &ids))
+    for f in &families {
+        let sets: Vec<String> = f.sets.iter().map(|set| format_set(set, &ids)).collect();
+        let (src, dst) = (ids[f.src as usize], ids[f.dst as usize]);
+        println!("{src} -> {dst}: {}", sets.join(", "));
+    }
+    let total = families.iter().map(|f| f.sets.len()).sum();
+    println!(
+        "{}, {}",
+        plural(families.len(), "pair"),
+        plural(total, &format!("{what} set"))
+    );
+    Ok(())
 }
 
 /// Path sets and, if the plan has cuts, cut sets of one pair, kept for --save-sets.
@@ -469,7 +483,7 @@ fn avail(args: &AvailArgs) -> Result<()> {
     if let Some(dir) = &args.save_sets {
         save_sets(dir, &topo, &plan, &paths, &cuts)?;
     }
-    if one_pair {
+    if one_pair && args.batch.out.is_none() {
         let values = rows[0]
             .1
             .as_ref()
