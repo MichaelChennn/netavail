@@ -18,6 +18,20 @@ fn stdout(out: &Output) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
+/// Runs `netavail` with `--out` to a file named after `name` and returns the CSV.
+fn csv_out(name: &str, args: &[&str]) -> String {
+    let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}.csv"));
+    let mut all = args.to_vec();
+    all.extend_from_slice(&["--out", file.to_str().unwrap()]);
+    let out = netavail(&all);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    std::fs::read_to_string(file).unwrap()
+}
+
 #[test]
 fn algorithms_lists_the_registry() {
     let out = netavail(&["algorithms"]);
@@ -69,10 +83,11 @@ fn avail_with_link_prob_lets_links_fail() {
     .unwrap();
     let topo = topo.to_str().unwrap();
 
-    let out = netavail(&["avail", topo, "--p", "0.9", "--link-prob", "0.8"]);
+    let csv = csv_out(
+        "link_prob",
+        &["avail", topo, "--p", "0.9", "--link-prob", "0.8"],
+    );
 
-    assert!(out.status.success());
-    let csv = stdout(&out);
     let rows: Vec<Vec<&str>> = csv
         .lines()
         .skip(1)
@@ -111,10 +126,11 @@ fn avail_with_file_uses_each_node_and_link_probability() {
     .unwrap();
     let topo = topo.to_str().unwrap();
 
-    let out = netavail(&["avail", topo, "--p", "0.9,file", "--link-prob", "file"]);
+    let csv = csv_out(
+        "file_prob",
+        &["avail", topo, "--p", "0.9,file", "--link-prob", "file"],
+    );
 
-    assert!(out.status.success());
-    let csv = stdout(&out);
     let mut lines = csv.lines();
     let header = lines.next().unwrap();
     assert_eq!(header, "source,target,0.9 Availability,file Availability");
@@ -139,9 +155,7 @@ fn avail_with_perfect_links_matches_avail_without_links() {
     let availabilities = |extra: &[&str]| -> Vec<f64> {
         let mut args = vec!["avail", topo, "--p", "0.9"];
         args.extend_from_slice(extra);
-        let out = netavail(&args);
-        assert!(out.status.success());
-        stdout(&out)
+        csv_out(&format!("perfect_links{}", extra.len()), &args)
             .lines()
             .skip(1)
             .map(|l| l.split(',').nth(2).unwrap().parse().unwrap())
@@ -293,7 +307,7 @@ fn paths_and_cuts_for_every_pair_write_reference_csv() {
     );
     let text = stdout(&paths);
     assert!(
-        text.starts_with("0 -> 1: [0, 13, 1], [0, 14, 1], [0, 2, 12, 16, 9, 5, 1]\n"),
+        text.starts_with("0 -> 1 (3): [0, 13, 1], [0, 14, 1], [0, 2, 12, 16, 9, 5, 1]\n"),
         "{text}"
     );
     assert_eq!(text.lines().count(), 136 + 1);
@@ -358,10 +372,10 @@ fn avail_for_every_pair_matches_the_reference() {
     let want = table(&reference);
 
     for algo in ["path_sdp", "path_disjoint", "cut_disjoint"] {
-        let out = netavail(&["avail", &germany_17(), "--algo", algo]);
-
-        assert!(out.status.success(), "{algo}: {}", stderr(&out));
-        let got = table(&stdout(&out));
+        let got = table(&csv_out(
+            &format!("every_pair_{algo}"),
+            &["avail", &germany_17(), "--algo", algo],
+        ));
         assert_eq!(got[0], want[0], "{algo}");
         assert_eq!(got.len(), want.len(), "{algo}");
         for (g, w) in got[1..].iter().zip(&want[1..]) {
@@ -662,4 +676,35 @@ fn out_writes_one_pair_as_csv() {
         assert!(csv.starts_with(header), "{csv}");
         assert_eq!(csv.lines().count(), 2, "{csv}");
     }
+}
+
+#[test]
+fn avail_prints_every_pair_as_a_table() {
+    let out = netavail(&["avail", "Germany_17", "--p", "0.9,0.99"]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 1 + 136);
+    assert_eq!(
+        lines[0].split_whitespace().collect::<Vec<_>>(),
+        ["pair", "0.9", "0.99"]
+    );
+    assert_eq!(
+        lines[1].split_whitespace().collect::<Vec<_>>(),
+        ["0", "->", "1", "0.8066829690", "0.9800951965"]
+    );
+}
+
+#[test]
+fn sets_lines_show_how_many_sets_a_pair_has() {
+    let out = netavail(&["cuts", "Germany_17"]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(
+        text.starts_with("0 -> 1 (7): [0], [1], [2, 13, 14], "),
+        "{text}"
+    );
+    assert_eq!(text.lines().last().unwrap(), "136 pairs, 1282 cut sets");
 }

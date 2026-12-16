@@ -387,7 +387,7 @@ fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Res
     for f in &families {
         let sets: Vec<String> = f.sets.iter().map(|set| format_set(set, &ids)).collect();
         let (src, dst) = (ids[f.src as usize], ids[f.dst as usize]);
-        println!("{src} -> {dst}: {}", sets.join(", "));
+        println!("{src} -> {dst} ({}): {}", sets.len(), sets.join(", "));
     }
     let total = families.iter().map(|f| f.sets.len()).sum();
     println!(
@@ -494,10 +494,46 @@ fn avail(args: &AvailArgs) -> Result<()> {
         }
         return Ok(());
     }
-    write_out(
-        args.batch.out.clone(),
-        &availability_csv(&topo.ids(), &args.p, &rows),
-    )
+    if args.batch.out.is_some() {
+        return write_out(
+            args.batch.out.clone(),
+            &availability_csv(&topo.ids(), &args.p, &rows),
+        );
+    }
+    print_availability_table(&topo.ids(), &args.p, &rows);
+    Ok(())
+}
+
+/// Every pair's availability: one row per pair, one column per p; a failed pair says so.
+fn print_availability_table(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) {
+    let header = std::iter::once("pair".to_string()).chain(probs.iter().map(|p| p.to_string()));
+    let mut table: Vec<Vec<String>> = vec![header.collect()];
+    for ((src, dst), values) in rows {
+        let mut row = vec![format!("{} -> {}", ids[*src as usize], ids[*dst as usize])];
+        match values {
+            Some(v) => row.extend(v.iter().map(|a| significant(*a, 10))),
+            None => row.push("failed".to_string()),
+        }
+        table.push(row);
+    }
+    let widths: Vec<usize> = (0..=probs.len())
+        .map(|i| {
+            table
+                .iter()
+                .filter_map(|r| r.get(i))
+                .map(|c| c.chars().count())
+                .max()
+                .unwrap_or(0)
+        })
+        .collect();
+    for row in &table {
+        let cells: Vec<String> = row
+            .iter()
+            .zip(&widths)
+            .map(|(c, w)| format!("{c:<w$}"))
+            .collect();
+        println!("{}", cells.join("  ").trim_end());
+    }
 }
 
 /// `x` rounded to `digits` significant digits, trailing zeros kept.
