@@ -1,5 +1,5 @@
 //! Sum of disjoint products shared by the availability algorithms,
-//! ported from PyRBD-Suite `availability/common.cpp`.
+//! ported from PyRBD3 `pyrbd_plusplus/_core/common.cpp`.
 
 use crate::control::Control;
 use crate::error::Error;

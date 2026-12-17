@@ -1,4 +1,4 @@
-//! Runs the chosen algorithms for node pairs (architecture.md §3.4; D29).
+//! Runs the chosen algorithms for node pairs.
 
 use crate::availability::AvailabilityAlgorithm;
 use crate::cache::{AlgoKey, Cache, CutKey, PairKeys, PathKey, PrepareKey, SetKey};
@@ -61,7 +61,7 @@ impl Plan {
     }
 }
 
-/// Outcome for one node pair. Sets are not kept (D29).
+/// Outcome for one node pair. Sets are not kept.
 #[derive(Clone, PartialEq, Debug)]
 pub struct PairResult {
     pub src: NodeId,

@@ -1,4 +1,4 @@
-//! CNF decision tree, ported from PyRBD-Suite `sets/cutsets_cnf_tree.cpp` (old name `cnf_tree`).
+//! CNF decision tree, from Fast-MCS (`src/_cnf_decision_tree.py`) (old name `cnf_tree`).
 //!
 //! Each minimal path (without src and dst) is an OR-clause; the cut sets are the minimal
 //! transversals of their AND. A tree node splits its clauses on the most common element x:

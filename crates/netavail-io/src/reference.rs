@@ -1,4 +1,4 @@
-//! Old reference answers (Pathset / Mincutset / Availability CSV) and comparison against them (D34).
+//! Old reference answers (Pathset / Mincutset / Availability CSV) and comparison against them.
 //!
 //! Shared by `cargo test` and `netavail verify`.
 
@@ -196,7 +196,7 @@ fn read_availability_row(row: &str, columns: usize) -> Result<AvailabilityRow, S
 pub type FamilyHeader = (SetKind, NodeId, NodeId);
 
 /// How two families differ: a different (kind, src, dst), or sets present in only one
-/// of them after normalizing (D3).
+/// of them after normalizing.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SetDiff {
     /// (expected, actual) when kind, src or dst differ.
@@ -223,7 +223,7 @@ pub fn diff_sets(expected: &SetFamily, actual: &SetFamily) -> SetDiff {
     }
 }
 
-/// Checks reference sets against the graph, since old CSVs carry no fingerprint (D28):
+/// Checks reference sets against the graph, since old CSVs carry no fingerprint:
 /// every path walks along edges from src to dst; every cut separates src from dst.
 pub fn validate_sets(g: &Graph, families: &[SetFamily]) -> Result<(), Error> {
     for f in families {
@@ -287,7 +287,7 @@ fn separates(g: &Graph, src: NodeId, dst: NodeId, cut: &[NodeId]) -> bool {
     true
 }
 
-/// One scenario per column of the table: every node at the column's p (D9).
+/// One scenario per column of the table: every node at the column's p.
 pub fn scenarios(table: &AvailabilityTable, node_count: u32) -> Vec<ProbabilityMap> {
     table
         .probs
@@ -338,7 +338,7 @@ pub fn check_cuts(
 }
 
 /// Prepares each reference family (of the algorithm's input kind) and compares every
-/// scenario with the table, within 1e-9 (D3).
+/// scenario with the table, within 1e-9.
 pub fn check_availability(
     algo: &dyn AvailabilityAlgorithm,
     families: &[SetFamily],

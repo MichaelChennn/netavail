@@ -1,4 +1,4 @@
-//! All algorithms, as listed in the browser, the CLI and the consistency tests (architecture.md §3.3; D26, D27).
+//! All algorithms, as listed in the browser, the CLI and the consistency tests.
 //!
 //! Adding an algorithm = one new file implementing its trait + one line here.
 
@@ -19,7 +19,7 @@ pub struct AlgoInfo {
     pub summary: &'static str,
     /// Bumped after a bug fix so cached results are recomputed.
     pub version: u32,
-    /// Old names (D27).
+    /// Old names.
     pub aliases: &'static [&'static str],
     pub citation: Option<Citation>,
 }
@@ -49,7 +49,7 @@ static AVAILABILITY: &[&dyn AvailabilityAlgorithm] = &[
     &CutDisjoint,
     &PathDisjoint,
     &PathSdp,
-    // Threads only exist in the CLI, not in the browser (architecture.md §3.4)
+    // Threads only exist in the CLI, not in the browser
     #[cfg(feature = "parallel")]
     &crate::availability::PathSdpParallel,
 ];

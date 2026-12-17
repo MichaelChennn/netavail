@@ -1,4 +1,4 @@
-# Checks from D35. The Rust version comes from rust-toolchain.toml.
+# CI checks. The Rust version comes from rust-toolchain.toml.
 name: CI
 
 on:

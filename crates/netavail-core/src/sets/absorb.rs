@@ -1,4 +1,4 @@
-//! AbsorbList, ported from PyRBD-Suite `sets/absorb_list.cpp`.
+//! AbsorbList, from Fast-MCS (`src/_absorb_list.py`).
 //!
 //! Maintains a family of sets where no set is a subset or superset
 //! of another. Sets are stored sorted for efficient comparison.

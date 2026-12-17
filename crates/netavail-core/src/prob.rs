@@ -1,4 +1,4 @@
-//! Node availability probabilities (architecture.md §3.1; D22).
+//! Node availability probabilities.
 
 use crate::types::Lit;
 

@@ -1,4 +1,4 @@
-//! Layered cache keys and an in-memory cache (architecture.md §3.6; D28, D30).
+//! Layered cache keys and an in-memory cache.
 //!
 //! Core computes the keys; the adapter owns the [`Cache`] and decides how long it lives.
 

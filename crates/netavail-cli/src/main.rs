@@ -1,4 +1,4 @@
-//! `netavail` command line (architecture.md §6; D41).
+//! `netavail` command line.
 
 mod bench;
 mod examples;

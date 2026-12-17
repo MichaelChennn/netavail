@@ -1,4 +1,4 @@
-//! Every registered algorithm against the old reference answers (D34).
+//! Every registered algorithm against the old reference answers.
 
 mod common;
 
@@ -49,7 +49,7 @@ fn path_algorithms_match_reference_pathsets() {
     );
 }
 
-/// Each cut algorithm gets the reference path sets as input (D34).
+/// Each cut algorithm gets the reference path sets as input.
 #[test]
 fn cut_algorithms_match_reference_cutsets() {
     assert!(!registry::cut_algorithms().is_empty());
@@ -73,7 +73,7 @@ fn cut_algorithms_match_reference_cutsets() {
     );
 }
 
-/// Each availability algorithm gets the reference sets of its input kind (D10).
+/// Each availability algorithm gets the reference sets of its input kind.
 #[test]
 fn availability_algorithms_match_reference_availability() {
     let mut failures = Vec::new();

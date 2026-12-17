@@ -1,4 +1,4 @@
-//! SDP availability, ported from PyRBD-Suite `availability/sdp.cpp` (old name `sdp`).
+//! SDP availability, ported from PyRBD3 `pyrbd_plusplus/_core/sdp.cpp` (old name `sdp`).
 //!
 //! Sum of disjoint products over the minimal paths: path i contributes
 //! P_i AND NOT(P_1 \ P_i) AND ... AND NOT(P_{i-1} \ P_i). Each NOT-group ("complementary")

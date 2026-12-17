@@ -1,4 +1,4 @@
-//! Undirected simple graph (architecture.md §3.2; D23, D28).
+//! Undirected simple graph.
 
 use std::collections::HashMap;
 
@@ -57,7 +57,7 @@ impl Graph {
         &self.adj[u as usize]
     }
 
-    /// Structural hash of the graph (D28): depends only on the node count and
+    /// Structural hash of the graph: depends only on the node count and
     /// the edge set, not on edge order or direction.
     pub fn fingerprint(&self) -> Fingerprint {
         let mut edges: Vec<(NodeId, NodeId)> = (0..self.node_count())

@@ -1,4 +1,4 @@
-// Worker messages; one method per Engine method (architecture.md §5).
+// Worker messages; one method per Engine method.
 import type {
   AlgorithmList,
   PairReport,

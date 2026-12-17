@@ -1,4 +1,4 @@
-//! Types crossing the JS boundary; tsify turns them into TS types (D31).
+//! Types crossing the JS boundary; tsify turns them into TS types.
 //! They pass through [`tsify::Ts`], so a malformed value is an ordinary error, not a leak.
 
 use serde::{Deserialize, Serialize};

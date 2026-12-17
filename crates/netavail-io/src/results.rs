@@ -1,4 +1,4 @@
-//! Result files: per-pair CSV with stage times, set export and `meta.json` (architecture.md §4, §6).
+//! Result files: per-pair CSV with stage times, set export and `meta.json`.
 
 use std::fmt::Write;
 use std::sync::Mutex;
@@ -41,7 +41,7 @@ pub struct PairReport {
 
 /// Times the stages of one pair with `clock` (milliseconds); other calls go to `inner`.
 ///
-/// Core cannot time itself (D15), so the CLI passes an `Instant`-based clock
+/// Core cannot time itself, so the CLI passes an `Instant`-based clock
 /// and the browser passes `performance.now()`.
 pub struct StageTimer<'a> {
     clock: &'a (dyn Fn() -> f64 + Sync),
@@ -176,7 +176,7 @@ pub fn sets_csv(families: &[SetFamily], ids: &[&str]) -> String {
     out
 }
 
-/// Contents of `meta.json` next to exported sets: which graph and algorithms produced them (D28).
+/// Contents of `meta.json` next to exported sets: which graph and algorithms produced them.
 #[derive(Serialize, Debug)]
 pub struct Meta {
     /// Graph fingerprint as 64 hex digits.

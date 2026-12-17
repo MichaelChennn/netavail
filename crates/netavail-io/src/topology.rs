@@ -1,4 +1,4 @@
-//! Topology JSON in the PyRBD-Suite frontend format (architecture.md §4; D24).
+//! Topology JSON, the input format of the CLI and the browser demo.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -298,7 +298,7 @@ impl Topology {
         Ok(ProbabilityMap::from_nodes(&probs))
     }
 
-    /// The graph with every edge turned into a node, so links can fail (D18).
+    /// The graph with every edge turned into a node, so links can fail.
     /// Edge `i` becomes node `n + i`; see [`netavail_core::transform::to_link_graph`].
     pub fn link_graph(&self) -> Graph {
         let pairs: Vec<(NodeId, NodeId)> =

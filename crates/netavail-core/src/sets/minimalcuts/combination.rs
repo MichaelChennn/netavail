@@ -1,4 +1,4 @@
-//! Combination, ported from PyRBD-Suite `sets/cutsets_combination.cpp`.
+//! Combination, from PyRBD (`src/cutsets.py`, `minimalcuts`).
 //!
 //! Uses incidence matrix approach to find combinations of nodes that disconnect all paths:
 //! combinations of growing size that hit every path and contain no smaller cut are cuts.

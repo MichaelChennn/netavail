@@ -1,4 +1,4 @@
-// Demo page (D32): pick a topology and algorithms, run every pair on a Worker pool, show a table.
+// Demo page: pick a topology and algorithms, run every pair on a Worker pool, show a table.
 import { Cancelled, Pool, type Pair } from "./pool";
 import type { AlgorithmInfo, PairReport, PlanSpec, Prob, TopologyView } from "./pkg/netavail_wasm";
 

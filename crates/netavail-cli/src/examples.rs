@@ -1,4 +1,4 @@
-//! Example topologies built into the binary (D41), copied from `web/public/topologies`.
+//! Example topologies built into the binary, copied from `web/public/topologies`.
 //! Sources follow Table I of the Fast-MCS paper (arXiv:2602.16686).
 
 use std::fmt::Write;

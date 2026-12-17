@@ -1,4 +1,4 @@
-//! Hooks the adapter layer uses to cancel, time and limit a computation (architecture.md §3.5; D29).
+//! Hooks the adapter layer uses to cancel, time and limit a computation.
 
 use crate::types::NodeId;
 

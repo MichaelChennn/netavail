@@ -1,4 +1,4 @@
-//! Shannon expansion, ported from PyRBD-Suite `sets/cutsets_shannon.cpp`.
+//! Shannon expansion as in Rushdi & Amashah (2021), the baseline in the Fast-MCS paper.
 //!
 //! Each minimal path (without src and dst) is an OR-clause; the cut sets are the minimal
 //! transversals of their AND. The clauses are split once on the most common element x:

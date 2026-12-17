@@ -1,12 +1,12 @@
-//! Graph transforms applied before the algorithms, which never see them (D18).
+//! Graph transforms applied before the algorithms, which never see them.
 
 use crate::error::Error;
 use crate::graph::Graph;
 use crate::types::NodeId;
 
-/// Convert a graph to a link counted graph representation, ported from PyRBD-Suite
-/// `graph.to_link_graph`: for each edge (u, v), a new node is inserted between u and v,
-/// so a link can fail like a node. Edge `i` becomes node `n + i`; nodes `0..n` keep their ids.
+/// Convert a graph to a link counted graph representation: for each edge (u, v), a new
+/// node is inserted between u and v, so a link can fail like a node. Edge `i` becomes
+/// node `n + i`; nodes `0..n` keep their ids.
 ///
 /// The probabilities follow the same order: the `n` node availabilities, then one per edge.
 pub fn to_link_graph(n: u32, edges: &[(NodeId, NodeId)]) -> Result<Graph, Error> {

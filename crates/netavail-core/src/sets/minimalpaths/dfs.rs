@@ -1,9 +1,9 @@
-//! DFS-based minimal paths, ported from PyRBD-Suite `sets/minimalpaths.cpp` (old name `minimalpaths`).
+//! DFS-based minimal paths, from PyRBD3 (`pyrbd_plusplus/algorithms/sets/pathsets.py`) (old name `minimalpaths`).
 //!
 //! Implements the "dontgo" pruning strategy: for each node in visited (except the last),
 //! all its neighbours are forbidden for the current extension. This prunes paths that
 //! revisit neighbours of already-traversed intermediate nodes, so only chordless paths
-//! (= minimal path sets, D9) are produced.
+//! (= minimal path sets) are produced.
 
 use crate::control::Control;
 use crate::error::Error;

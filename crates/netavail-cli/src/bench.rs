@@ -1,4 +1,4 @@
-//! `netavail bench`: time algorithms against each other and check that they agree (D41).
+//! `netavail bench`: time algorithms against each other and check that they agree.
 
 use std::fmt::Write;
 use std::path::PathBuf;

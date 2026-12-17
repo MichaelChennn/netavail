@@ -20,7 +20,7 @@ pub const MAX_TERMS: usize = 2_000_000;
 /// Path and cut sets one graph's cache keeps before evicting the least recently used pairs.
 pub const CACHE_SETS: usize = 500_000;
 
-/// Limits only: a computation is cancelled by terminating its Worker (architecture.md §3.5).
+/// Limits only: a computation is cancelled by terminating its Worker.
 struct BrowserLimits;
 
 impl Control for BrowserLimits {
@@ -112,7 +112,7 @@ impl Layer {
 }
 
 /// `link_prob` set means links can fail: the algorithms run on the link graph,
-/// where edge `i` is node `n + i` (D18). Each graph keeps its own cache;
+/// where edge `i` is node `n + i`. Each graph keeps its own cache;
 /// the link graph is built the first time a run lets links fail.
 pub struct Session {
     topo: Topology,

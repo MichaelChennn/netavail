@@ -1,6 +1,6 @@
 //! netavail-io: topology files, result files and reference answers.
 //!
-//! Takes text, not paths, so it also works in the browser (architecture.md §4).
+//! Takes text, not paths, so it also works in the browser.
 
 pub mod reference;
 pub mod results;

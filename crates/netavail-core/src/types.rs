@@ -1,4 +1,4 @@
-//! Core types (architecture.md §3.1; D7, D8, D22).
+//! Core types.
 
 use std::cmp::Ordering;
 
@@ -43,7 +43,7 @@ impl Lit {
     }
 }
 
-/// Same order as the C++ signed ints (D8): down nodes first with the highest
+/// Same order as the C++ signed ints: down nodes first with the highest
 /// node first, then up nodes with the lowest node first. SDP relies on this.
 impl Ord for Lit {
     fn cmp(&self, other: &Self) -> Ordering {
@@ -81,7 +81,7 @@ pub struct SetFamily {
 }
 
 impl SetFamily {
-    /// Returns a canonical copy for comparison (D3): each set sorted ascending,
+    /// Returns a canonical copy for comparison: each set sorted ascending,
     /// sets ordered by length, then lexicographically.
     pub fn normalize(&self) -> SetFamily {
         let mut sets = self.sets.clone();

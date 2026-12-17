@@ -1,4 +1,4 @@
-//! Shared helpers used by multiple cutset algorithms, ported from PyRBD-Suite `sets/cutsets_common.cpp`.
+//! Shared helpers used by multiple cutset algorithms.
 
 use crate::control::Control;
 use crate::error::Error;

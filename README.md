@@ -225,19 +225,39 @@ files in a folder):
 netavail verify tests/reference/Germany_17/topology.json tests/reference/Germany_17
 ```
 
-Speed compared with the original C++: [tools/cpp_baseline](tools/cpp_baseline/README.md).
-
 ## Origin and citing
 
 netavail is a Rust rewrite of the algorithms from these open-source tools:
 
+- [PyRBD](https://github.com/shakthij98/PyRBD)
 - [PyRBD++](https://github.com/shakthij98/PyRBD_plusplus)
 - [PyRBD3](https://github.com/shakthij98/PyRBD3)
 - [Fast-MCS](https://github.com/shakthij98/Fast-MCS)
 
-If you use netavail in research, please cite the paper behind each algorithm you use.
+`shannon` and `path_product` are older methods from the literature, kept for comparison.
+
+If you use netavail in research, please cite the paper behind each algorithm you use:
+
+| Algorithm | Paper | BibTeX key |
+|---|---|---|
+| `dfs` | Leveraging Minimal Path Sets (FNWF 2025) | `janardhanan2025minimalpaths` |
+| `decision_tree` | Fast-MCS (arXiv 2026) | `janardhanan2026fastmcs` |
+| `shannon` | Rushdi and Amashah (2021) | `rushdi2021cutsets` |
+| `path_product` | Locks (1978) | `locks1978inverting` |
+| `combination` | PyRBD (CQR 2024) | `janardhanan2024pyrbd` |
+| `combination_bits` | PyRBD++ (RNDM 2025) | `janardhanan2025pyrbdpp` |
+| `cut_disjoint` | PyRBD++ (RNDM 2025) | `janardhanan2025pyrbdpp` |
+| `path_disjoint`, `path_sdp`, `path_sdp_parallel` | Leveraging Minimal Path Sets (FNWF 2025) | `janardhanan2025minimalpaths` |
 
 ```bibtex
+@inproceedings{janardhanan2024pyrbd,
+  title     = {{PyRBD}: An Open-Source Reliability Block Diagram Evaluation Tool},
+  author    = {Janardhanan, Shakthivelu and Badnava, Sareh and Agarwal, Ritanshi and Mas-Machuca, Carmen},
+  booktitle = {IEEE International Workshop Technical Committee on Communications Quality and Reliability (CQR)},
+  pages     = {19--24},
+  year      = {2024}
+}
+
 @inproceedings{janardhanan2025pyrbdpp,
   title     = {{PyRBD++}: An Open-Source Fast Reliability Block Diagram Evaluation Tool},
   author    = {Janardhanan, Shakthivelu and Chen, Yaxuan and Mas-Machuca, Carmen},
@@ -259,6 +279,26 @@ If you use netavail in research, please cite the paper behind each algorithm you
   year          = {2026},
   eprint        = {2602.16686},
   archivePrefix = {arXiv}
+}
+
+@article{rushdi2021cutsets,
+  title   = {Derivation of Minimal Cutsets from Minimal Pathsets for a Multi-State System and Utilization of Both Sets in Checking Reliability Expressions},
+  author  = {Rushdi, Ali Muhammad Ali and Amashah, Motaz Hussain},
+  journal = {Journal of Engineering Research and Reports},
+  volume  = {20},
+  number  = {8},
+  pages   = {22--33},
+  year    = {2021}
+}
+
+@article{locks1978inverting,
+  title   = {Inverting and Minimalizing Path Sets and Cut Sets},
+  author  = {Locks, Mitchell O.},
+  journal = {IEEE Transactions on Reliability},
+  volume  = {R-27},
+  number  = {2},
+  pages   = {107--109},
+  year    = {1978}
 }
 ```
 

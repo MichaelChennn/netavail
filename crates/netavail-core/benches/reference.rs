@@ -1,4 +1,4 @@
-//! Same work as `tools/cpp_baseline/bench.cpp`, on the reference topologies:
+//! Same work as the original C++ benchmark, on the reference topologies:
 //! - `paths`: dfs on every pair src < dst
 //! - `cuts/<id>`: dfs + the cut algorithm on every pair src < dst (the C++ finds paths itself)
 //! - `cut_disjoint`: prepare + evaluate at p = 0.9 .. 0.9999 on every reference cut family

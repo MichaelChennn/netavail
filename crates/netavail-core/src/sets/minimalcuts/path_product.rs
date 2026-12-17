@@ -1,4 +1,4 @@
-//! Path product, ported from PyRBD-Suite `sets/cutsets_multiplication.cpp` (old name `multiplication`).
+//! Path product: the multiplication method of Locks (1978) (old name `multiplication`).
 //!
 //! Each minimal path (without src and dst) is an OR-clause; the cut sets are the minimal
 //! transversals of their AND, found by multiplying out the clauses one by one with absorption.

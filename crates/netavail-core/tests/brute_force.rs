@@ -1,4 +1,4 @@
-//! Brute force on random small graphs (D34 layer 3): enumerates all 2^n node
+//! Brute force on random small graphs: enumerates all 2^n node
 //! states, so it does not depend on the old code.
 
 use netavail_core::transform::to_link_graph;

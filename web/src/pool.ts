@@ -1,4 +1,4 @@
-// Worker pool (D17, D30): pairs go to whichever Worker is free, and a pair goes back
+// Worker pool: pairs go to whichever Worker is free, and a pair goes back
 // to the Worker that ran it, whose cache holds its sets.
 import type { Method, Methods, Reply, Request } from "./protocol";
 import type { PairReport, PlanSpec, Prob, SetKind, Sets, TopologyView } from "./pkg/netavail_wasm";

@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [features]
-# Runs node pairs on rayon's thread pool; off for wasm, which has no threads (D17)
+# Runs node pairs on rayon's thread pool; off for wasm, which has no threads
 parallel = ["dep:rayon"]
 
 [dependencies]

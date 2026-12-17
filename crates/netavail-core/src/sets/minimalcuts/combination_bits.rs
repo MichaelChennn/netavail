@@ -1,4 +1,4 @@
-//! Combination (bits), ported from PyRBD-Suite `sets/cutsets_combination_matrix.cpp`
+//! Combination (bits), from PyRBD++ (`cutsets.py`, `optimized_minimalcuts`)
 //! (old name `combination_matrix`).
 //!
 //! Like `combination`, but each round first lists the upper sets (supersets) of the known

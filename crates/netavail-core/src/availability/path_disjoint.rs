@@ -1,4 +1,4 @@
-//! Path disjoint availability, ported from PyRBD-Suite `availability/pathset.cpp`
+//! Path disjoint availability, ported from PyRBD3 `pyrbd_plusplus/_core/pathset.cpp`
 //! (old name `pathset`).
 //!
 //! Every node of a minimal path (src and dst included) is up; the paths are made

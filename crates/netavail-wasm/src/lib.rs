@@ -1,4 +1,4 @@
-//! wasm-bindgen `Engine` for the browser (architecture.md §5; D31).
+//! wasm-bindgen `Engine` for the browser.
 //!
 //! The logic lives in [`session`] so it can be tested natively;
 //! this file only converts between JS values and Rust types.
@@ -29,7 +29,7 @@ pub struct Engine {
 
 #[wasm_bindgen]
 impl Engine {
-    /// Parses and checks a topology JSON (PyRBD-Suite frontend format).
+    /// Parses and checks a topology JSON.
     #[wasm_bindgen(constructor)]
     pub fn new(topology_json: &str) -> Result<Engine, JsError> {
         Ok(Engine {

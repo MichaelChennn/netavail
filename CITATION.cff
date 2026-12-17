@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: >-
   netavail is a Rust implementation of algorithms published in the papers
   listed under "references". If you use netavail in your research, please cite
-  the paper(s) for the algorithms you used (see the "Citing" section of the
-  README).
+  the paper(s) for the algorithms you used (see the "Origin and citing"
+  section of the README).
 title: netavail
 type: software
 license: MIT
@@ -12,6 +12,23 @@ authors:
   - family-names: Chen
     given-names: Yaxuan
 references:
+  - type: conference-paper
+    title: "PyRBD: An Open-Source Reliability Block Diagram Evaluation Tool"
+    authors:
+      - family-names: Janardhanan
+        given-names: Shakthivelu
+      - family-names: Badnava
+        given-names: Sareh
+      - family-names: Agarwal
+        given-names: Ritanshi
+      - family-names: Mas-Machuca
+        given-names: Carmen
+    conference:
+      name: "IEEE International Workshop Technical Committee on Communications Quality and Reliability (CQR)"
+    year: 2024
+    start: 19
+    end: 24
+    repository-code: "https://github.com/shakthij98/PyRBD"
   - type: conference-paper
     title: "PyRBD++: An Open-Source Fast Reliability Block Diagram Evaluation Tool"
     authors:

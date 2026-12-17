@@ -1,4 +1,4 @@
-//! Medium topologies against the old reference answers (D34). Not in the repository:
+//! Medium topologies against the old reference answers. Not in the repository:
 //! run with `NETAVAIL_REFERENCE_DIR=<.../topologies> cargo test --release -- --ignored`.
 //!
 //! Topologies come from `web/public/topologies/<T>.json`, whose node order matches the CSVs.

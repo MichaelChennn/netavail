@@ -1,4 +1,4 @@
-# Builds the demo (wasm-pack + vite) and deploys it to GitHub Pages (D35).
+# Builds the demo (wasm-pack + vite) and deploys it to GitHub Pages.
 # Repository setting needed once: Settings → Pages → Source: GitHub Actions.
 name: Pages
 
