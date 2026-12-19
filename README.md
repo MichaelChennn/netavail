@@ -95,6 +95,24 @@ source,target,0.9 Availability,0.99 Availability,0.999 Availability,0.9999 Avail
 0,2,0.81,0.9801,0.998001,0.9998000100000001
 ```
 
+### Text, CSV or JSON
+
+`paths`, `cuts` and `avail` take `--format text`, `csv` or `json`. The result goes to the
+terminal, or to the file given with `--out`. Without `--format`, you get text in the terminal
+and CSV with `--out`. JSON looks the same for one pair and for every pair, and keeps the full
+precision:
+
+```sh
+netavail avail Germany_17 0 16 --p 0.9,0.99 --format json
+```
+
+```json
+{"topology":"Germany_17","kind":"avail","algo":"path_sdp","cut_algo":null,"p":[0.9,0.99],"link_prob":null,"pairs":[{"src":"0","dst":"16","availability":[0.7974173790000001,0.9799952847497309]}]}
+```
+
+`paths` and `cuts` give each pair a `sets` list of node ids in place of `availability`. A pair
+that failed has an `error` field. Pipe the output through `jq` to read it more easily.
+
 Every command and option is in the [CLI reference](https://michaelchennn.github.io/netavail/docs/).
 
 ## Example topologies
