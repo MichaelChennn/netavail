@@ -797,3 +797,77 @@ fn format_rejects_an_unknown_value() {
     assert!(!out.status.success());
     assert!(stderr(&out).contains("text, csv, json"), "{}", stderr(&out));
 }
+
+#[test]
+fn avail_format_json_keeps_full_precision() {
+    let doc = json(&netavail(&[
+        "avail",
+        "Germany_17",
+        "0",
+        "16",
+        "--p",
+        "0.9,0.99",
+        "--format",
+        "json",
+    ]));
+
+    assert_eq!(doc["topology"], "Germany_17");
+    assert_eq!(doc["kind"], "avail");
+    assert_eq!(doc["algo"], "path_sdp");
+    assert_eq!(doc["cut_algo"], serde_json::Value::Null);
+    assert_eq!(doc["p"], serde_json::json!([0.9, 0.99]));
+    assert_eq!(doc["link_prob"], serde_json::Value::Null);
+    let pairs = doc["pairs"].as_array().unwrap();
+    assert_eq!(pairs.len(), 1);
+    assert_eq!(
+        (&pairs[0]["src"], &pairs[0]["dst"]),
+        (&"0".into(), &"16".into())
+    );
+    // Text rounds this to 0.7974173790
+    let a = pairs[0]["availability"][0].as_f64().unwrap();
+    assert!((a - 0.797417379).abs() < 1e-12 && a != 0.797417379, "{a}");
+}
+
+#[test]
+fn avail_format_json_records_the_cut_algorithm_and_link_prob() {
+    let doc = json(&netavail(&[
+        "avail",
+        &labelled_path("avail_json_links"),
+        "--algo",
+        "cut_disjoint",
+        "--p",
+        "0.9",
+        "--link-prob",
+        "0.99",
+        "--format",
+        "json",
+    ]));
+
+    assert_eq!(doc["cut_algo"], "decision_tree");
+    assert_eq!(doc["link_prob"], 0.99);
+    let pairs = doc["pairs"].as_array().unwrap();
+    assert_eq!(pairs.len(), 3);
+    assert_eq!(pairs[0]["availability"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn avail_format_csv_and_text_follow_the_flag() {
+    let args = ["avail", "Germany_17", "--p", "0.9,0.99"];
+    let printed = netavail(&[&args[..], &["--format", "csv"]].concat());
+    assert!(printed.status.success(), "{}", stderr(&printed));
+    assert_eq!(stdout(&printed), csv_out("avail_format_csv", &args));
+
+    let file = tmp_dir("avail_format_text").join("table.txt");
+    let written = netavail(
+        &[
+            &args[..],
+            &["--format", "text", "--out", file.to_str().unwrap()],
+        ]
+        .concat(),
+    );
+    assert!(written.status.success(), "{}", stderr(&written));
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        stdout(&netavail(&args))
+    );
+}

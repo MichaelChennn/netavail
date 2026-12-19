@@ -48,6 +48,16 @@ impl fmt::Display for Prob {
     }
 }
 
+/// The number itself, or the string `"file"`.
+impl Serialize for Prob {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Prob::Uniform(p) => s.serialize_f64(*p),
+            Prob::File => s.serialize_str("file"),
+        }
+    }
+}
+
 impl Prob {
     /// Itself, or an error if it is a p outside [0, 1].
     pub fn checked(self) -> Result<Prob, Error> {

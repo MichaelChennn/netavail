@@ -20,8 +20,8 @@ use netavail_io::reference::{
     check_availability, check_cuts, check_paths, read_availability, read_sets_with, validate_sets,
 };
 use netavail_io::results::{
-    AlgoMeta, AvailabilityRow, Meta, PairOutcome, availability_csv, format_set, hex, meta_graph,
-    sets_csv, sets_json,
+    AlgoMeta, AvailabilityRow, AvailabilitySetup, Meta, PairOutcome, availability_csv,
+    availability_json, format_set, hex, meta_graph, sets_csv, sets_json,
 };
 use netavail_io::{Prob, Topology};
 
@@ -470,6 +470,8 @@ fn avail(args: &AvailArgs) -> Result<()> {
         }
         SetKind::Paths => None,
     };
+    // Read sets were made by whatever saved them, not by --cut-algo
+    let cut_id = cuts.filter(|_| args.sets.is_none()).map(|c| c.info().id);
     let plan = Plan::new(dfs(), cuts, Some(avail))?;
     // With link failures, edge i is node n + i of the link graph
     let link_graph;
@@ -530,9 +532,12 @@ fn avail(args: &AvailArgs) -> Result<()> {
     let mut rows: Vec<AvailabilityRow> = Vec::new();
     let (mut paths, mut cuts) = (Vec::new(), Vec::new());
     for (pair, output) in results {
-        let (values, sets) = output.ok().unzip();
+        let (values, sets) = match output {
+            Ok((values, sets)) => (Ok(values), sets),
+            Err(e) => (Err(e), None),
+        };
         rows.push((pair, values));
-        if let Some((p, c)) = sets.flatten() {
+        if let Some((p, c)) = sets {
             paths.push(p);
             cuts.extend(c);
         }
@@ -540,40 +545,48 @@ fn avail(args: &AvailArgs) -> Result<()> {
     if let Some(dir) = &args.save_sets {
         save_sets(dir, &topo, &plan, &paths, &cuts)?;
     }
-    if one_pair && args.batch.out.is_none() {
-        let values = rows[0]
-            .1
-            .as_ref()
-            .expect("a single pair's error is returned");
-        println!("{:<8} availability", "p");
-        for (p, a) in args.p.iter().zip(values) {
-            println!("{:<8} {}", p.to_string(), significant(*a, 10));
+    let ids = topo.ids();
+    let text = match args.batch.format() {
+        Format::Text if one_pair => {
+            let values = rows[0]
+                .1
+                .as_ref()
+                .expect("a single pair's error is returned");
+            let mut text = format!("{:<8} availability\n", "p");
+            for (p, a) in args.p.iter().zip(values) {
+                text += &format!("{:<8} {}\n", p.to_string(), significant(*a, 10));
+            }
+            text
         }
-        return Ok(());
-    }
-    if args.batch.out.is_some() {
-        return write_out(
-            args.batch.out.clone(),
-            &availability_csv(&topo.ids(), &args.p, &rows),
-        );
-    }
-    print_availability_table(&topo.ids(), &args.p, &rows);
-    Ok(())
+        Format::Text => availability_table(&ids, &args.p, &rows),
+        Format::Csv => availability_csv(&ids, &args.p, &rows),
+        Format::Json => {
+            let setup = AvailabilitySetup {
+                topology: display_name(&topo),
+                algo: avail.info().id,
+                cut_algo: cut_id,
+                p: &args.p,
+                link_prob: args.link_prob,
+            };
+            availability_json(&setup, &ids, &rows)
+        }
+    };
+    write_out(args.batch.out.clone(), &text)
 }
 
 /// Every pair's availability: one row per pair, one column per p; a failed pair says so.
-fn print_availability_table(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) {
+fn availability_table(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) -> String {
     let header = std::iter::once("pair".to_string()).chain(probs.iter().map(|p| p.to_string()));
     let mut table: Vec<Vec<String>> = vec![header.collect()];
     for ((src, dst), values) in rows {
         let mut row = vec![format!("{} -> {}", ids[*src as usize], ids[*dst as usize])];
         match values {
-            Some(v) => row.extend(v.iter().map(|a| significant(*a, 10))),
-            None => row.push("failed".to_string()),
+            Ok(v) => row.extend(v.iter().map(|a| significant(*a, 10))),
+            Err(_) => row.push("failed".to_string()),
         }
         table.push(row);
     }
-    print!("{}", text_table(&table, &[]));
+    text_table(&table, &[])
 }
 
 /// `x` rounded to `digits` significant digits, trailing zeros kept.

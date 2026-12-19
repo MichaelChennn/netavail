@@ -123,8 +123,8 @@ pub fn times_csv(ids: &[&str], rows: &[(&str, PairReport)]) -> String {
     out
 }
 
-/// A pair and its availability per scenario; `None` if the pair failed.
-pub type AvailabilityRow = ((NodeId, NodeId), Option<Vec<f64>>);
+/// A pair and its availability per scenario, or its error.
+pub type AvailabilityRow = PairOutcome<Vec<f64>>;
 
 /// Availability in the reference format (`Availability_<T>.csv`): one row per pair,
 /// one column per scenario. A pair without values (it failed) gets empty cells.
@@ -138,8 +138,8 @@ pub fn availability_csv(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) 
         write!(out, "{},{}", ids[*src as usize], ids[*dst as usize]).unwrap();
         for i in 0..probs.len() {
             match values {
-                Some(v) => write!(out, ",{}", v[i]).unwrap(),
-                None => out.push(','),
+                Ok(v) => write!(out, ",{}", v[i]).unwrap(),
+                Err(_) => out.push(','),
             }
         }
         out.push('\n');
@@ -193,7 +193,25 @@ struct PairJson<'a> {
 #[serde(rename_all = "snake_case")]
 enum Outcome<'a> {
     Sets(Vec<Vec<&'a str>>),
+    Availability(&'a [f64]),
     Error(&'a str),
+}
+
+impl<'a> PairJson<'a> {
+    fn new<T>(
+        ids: &[&'a str],
+        ((src, dst), outcome): &'a PairOutcome<T>,
+        ok: impl FnOnce(&'a T) -> Outcome<'a>,
+    ) -> PairJson<'a> {
+        PairJson {
+            src: ids[*src as usize],
+            dst: ids[*dst as usize],
+            outcome: match outcome {
+                Ok(v) => ok(v),
+                Err(e) => Outcome::Error(e),
+            },
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -215,13 +233,10 @@ pub fn sets_json(
     let name = |set: &NodeSet| set.iter().map(|&v| ids[v as usize]).collect();
     let pairs = rows
         .iter()
-        .map(|((src, dst), outcome)| PairJson {
-            src: ids[*src as usize],
-            dst: ids[*dst as usize],
-            outcome: match outcome {
-                Ok(f) => Outcome::Sets(f.sets.iter().map(name).collect()),
-                Err(e) => Outcome::Error(e),
-            },
+        .map(|row| {
+            PairJson::new(ids, row, |f| {
+                Outcome::Sets(f.sets.iter().map(name).collect())
+            })
         })
         .collect();
     let kind = match kind {
@@ -235,6 +250,50 @@ pub fn sets_json(
         pairs,
     };
     serde_json::to_string(&doc).expect("sets always serialize") + "\n"
+}
+
+/// What an availability result was computed with.
+#[derive(Serialize)]
+pub struct AvailabilitySetup<'a> {
+    pub topology: &'a str,
+    pub algo: &'a str,
+    /// The cut algorithm feeding `algo`, if it works from cut sets.
+    pub cut_algo: Option<&'a str>,
+    pub p: &'a [Prob],
+    pub link_prob: Option<Prob>,
+}
+
+#[derive(Serialize)]
+struct AvailabilityJson<'a> {
+    topology: &'a str,
+    kind: &'a str,
+    algo: &'a str,
+    cut_algo: Option<&'a str>,
+    p: &'a [Prob],
+    link_prob: Option<Prob>,
+    pairs: Vec<PairJson<'a>>,
+}
+
+/// Availability as one line of JSON: the setup, then each pair's values, one per p.
+pub fn availability_json(
+    setup: &AvailabilitySetup,
+    ids: &[&str],
+    rows: &[AvailabilityRow],
+) -> String {
+    let pairs = rows
+        .iter()
+        .map(|row| PairJson::new(ids, row, |v| Outcome::Availability(v)))
+        .collect();
+    let doc = AvailabilityJson {
+        topology: setup.topology,
+        kind: "avail",
+        algo: setup.algo,
+        cut_algo: setup.cut_algo,
+        p: setup.p,
+        link_prob: setup.link_prob,
+        pairs,
+    };
+    serde_json::to_string(&doc).expect("availability always serializes") + "\n"
 }
 
 /// Contents of `meta.json` next to exported sets: which graph and algorithms produced them.
@@ -313,6 +372,30 @@ mod tests {
         assert_eq!(
             text,
             r#"{"topology":"path","kind":"paths","algo":"dfs","pairs":[{"src":"a","dst":"c","sets":[["a","b","c"]]},{"src":"b","dst":"c","error":"cancelled"}]}"#
+                .to_string()
+                + "\n"
+        );
+    }
+
+    #[test]
+    fn availability_json_writes_the_setup_and_each_pair() {
+        let rows = vec![
+            ((0, 1), Ok(vec![0.5, 0.25])),
+            ((0, 2), Err("failed".into())),
+        ];
+        let setup = AvailabilitySetup {
+            topology: "t",
+            algo: "cut_disjoint",
+            cut_algo: Some("decision_tree"),
+            p: &[Prob::Uniform(0.9), Prob::File],
+            link_prob: None,
+        };
+
+        let text = availability_json(&setup, &["a", "b", "c"], &rows);
+
+        assert_eq!(
+            text,
+            r#"{"topology":"t","kind":"avail","algo":"cut_disjoint","cut_algo":"decision_tree","p":[0.9,"file"],"link_prob":null,"pairs":[{"src":"a","dst":"b","availability":[0.5,0.25]},{"src":"a","dst":"c","error":"failed"}]}"#
                 .to_string()
                 + "\n"
         );
@@ -415,7 +498,10 @@ mod tests {
 
     #[test]
     fn availability_csv_leaves_failed_pairs_empty() {
-        let rows = vec![((0, 1), Some(vec![0.5, 0.25])), ((0, 2), None)];
+        let rows = vec![
+            ((0, 1), Ok(vec![0.5, 0.25])),
+            ((0, 2), Err("failed".into())),
+        ];
 
         let csv = availability_csv(&["a", "b", "c"], &[Prob::Uniform(0.9), Prob::File], &rows);
 
