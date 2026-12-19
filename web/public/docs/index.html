@@ -152,7 +152,8 @@ td code { color: var(--accent); }
       <div class="label">Options</div>
       <table>
         <tr><td><code>--algo &lt;ID&gt;</code></td><td>Path set algorithm. <span class="def">Default: dfs</span></td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result as CSV to a file instead.</td></tr>
+        <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>text</code>, <code>csv</code> (reference format) or <code>json</code>. <span class="def">Default: text, or csv with --out</span></td></tr>
+        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result to a file instead of the terminal.</td></tr>
         <tr><td><code>--threads &lt;N&gt;</code></td><td>Every pair only: pairs computed at once; 0 is one per CPU core. <span class="def">Default: 0</span></td></tr>
       </table>
       <div class="label">Example</div>
@@ -173,7 +174,8 @@ td code { color: var(--accent); }
       <div class="label">Options</div>
       <table>
         <tr><td><code>--algo &lt;ID&gt;</code></td><td>Cut set algorithm. <span class="def">Default: decision_tree</span></td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result as CSV to a file instead.</td></tr>
+        <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>text</code>, <code>csv</code> (reference format) or <code>json</code>. <span class="def">Default: text, or csv with --out</span></td></tr>
+        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result to a file instead of the terminal.</td></tr>
         <tr><td><code>--threads &lt;N&gt;</code></td><td>Every pair only: pairs computed at once; 0 is one per CPU core. <span class="def">Default: 0</span></td></tr>
       </table>
       <div class="label">Example</div>
@@ -205,7 +207,8 @@ td code { color: var(--accent); }
         <tr><td><code>--link-prob &lt;P&gt;</code></td><td>Link availability, or <code>file</code>. Links never fail if left out.</td></tr>
         <tr><td><code>--save-sets &lt;DIR&gt;</code></td><td>Also save the path and cut sets.</td></tr>
         <tr><td><code>--sets &lt;DIR&gt;</code></td><td>Read saved sets instead of computing them.</td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result as CSV to a file instead.</td></tr>
+        <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>text</code>, <code>csv</code> (reference format) or <code>json</code>. <span class="def">Default: text, or csv with --out</span></td></tr>
+        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result to a file instead of the terminal.</td></tr>
         <tr><td><code>--threads &lt;N&gt;</code></td><td>Every pair only: pairs computed at once; 0 is one per CPU core. <span class="def">Default: 0</span></td></tr>
       </table>
       <div class="label">Example</div>
