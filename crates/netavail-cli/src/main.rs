@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use netavail_core::control::Cancelled;
 use netavail_core::registry::{self, AlgoInfo};
 use netavail_core::types::{NodeId, SetFamily, SetKind};
@@ -20,7 +20,8 @@ use netavail_io::reference::{
     check_availability, check_cuts, check_paths, read_availability, read_sets_with, validate_sets,
 };
 use netavail_io::results::{
-    AlgoMeta, AvailabilityRow, Meta, availability_csv, format_set, hex, meta_graph, sets_csv,
+    AlgoMeta, AvailabilityRow, Meta, PairOutcome, availability_csv, format_set, hex, meta_graph,
+    sets_csv, sets_json,
 };
 use netavail_io::{Prob, Topology};
 
@@ -48,15 +49,36 @@ struct Target {
     dst: Option<String>,
 }
 
-/// Options that matter only for every pair.
+/// Where the result goes and how it is written.
 #[derive(Args)]
 struct Batch {
-    /// Write the result as CSV to FILE instead of the terminal
+    /// Write the result to FILE instead of the terminal, as CSV unless --format says otherwise
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
+    /// How to write the result: text to read, CSV in the reference format, or JSON.
+    /// Default: text, or csv with --out
+    #[arg(long, value_name = "FORMAT")]
+    format: Option<Format>,
     /// Every pair only: how many pairs to compute at once; 0 means one per CPU core
     #[arg(long, value_name = "N", default_value_t = 0)]
     threads: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+enum Format {
+    Text,
+    Csv,
+    Json,
+}
+
+impl Batch {
+    fn format(&self) -> Format {
+        match (self.format, &self.out) {
+            (Some(f), _) => f,
+            (None, Some(_)) => Format::Csv,
+            (None, None) => Format::Text,
+        }
+    }
 }
 
 #[derive(Args)]
@@ -147,7 +169,7 @@ fn main() -> ExitCode {
             algo,
             batch,
         } => in_pool(batch.threads, || {
-            sets(&target, SetKind::Paths, &algo, batch.out)
+            sets(&target, SetKind::Paths, &algo, &batch)
         })
         .map(|()| true),
         Command::Cuts {
@@ -155,7 +177,7 @@ fn main() -> ExitCode {
             algo,
             batch,
         } => in_pool(batch.threads, || {
-            sets(&target, SetKind::Cuts, &algo, batch.out)
+            sets(&target, SetKind::Cuts, &algo, &batch)
         })
         .map(|()| true),
         Command::Avail(args) => in_pool(args.batch.threads, || avail(&args)).map(|()| true),
@@ -316,17 +338,14 @@ fn duration(ms: f64) -> String {
     }
 }
 
-/// A pair and what was computed for it; `None` if it failed.
-type PairOutput<T> = ((NodeId, NodeId), Option<T>);
-
 /// Runs `f` for every pair and prints the time to stderr.
-/// A failed pair is `None` and its error goes to stderr; for a single pair the error is returned.
+/// A failed pair keeps its error, also printed to stderr; for a single pair the error is returned.
 fn compute<T: Send>(
     topo: &Topology,
     pairs: &[(NodeId, NodeId)],
     one_pair: bool,
     f: impl Fn(NodeId, NodeId) -> Result<T> + Sync,
-) -> Result<Vec<PairOutput<T>>> {
+) -> Result<Vec<PairOutcome<T>>> {
     if !one_pair {
         watch_ctrl_c()?;
     }
@@ -341,12 +360,12 @@ fn compute<T: Send>(
     let mut results = Vec::new();
     for ((src, dst), output) in outputs {
         match output {
-            Ok(value) => results.push(((src, dst), Some(value))),
+            Ok(value) => results.push(((src, dst), Ok(value))),
             Err(e) if one_pair => return Err(e),
             Err(e) => {
                 failed += 1;
                 eprintln!("{},{}: {e:#}", ids[src as usize], ids[dst as usize]);
-                results.push(((src, dst), None));
+                results.push(((src, dst), Err(format!("{e:#}"))));
             }
         }
     }
@@ -358,17 +377,18 @@ fn dfs() -> &'static dyn PathAlgorithm {
     registry::find_path("dfs").expect("dfs is registered")
 }
 
-/// `paths` and `cuts`: the sets as text, or as reference CSV with `--out`.
-fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Result<()> {
+/// `paths` and `cuts`: the sets in the format `batch` asks for.
+fn sets(target: &Target, kind: SetKind, algo: &str, batch: &Batch) -> Result<()> {
     let topo = read_topology(&target.topology)?;
-    let plan = match kind {
+    // `id` is the algorithm's own id, also when `algo` is an old name
+    let (plan, id) = match kind {
         SetKind::Paths => {
             let paths = registry::find_path(algo).with_context(|| unknown("path", algo))?;
-            Plan::new(paths, None, None)?
+            (Plan::new(paths, None, None)?, paths.info().id)
         }
         SetKind::Cuts => {
             let cuts = registry::find_cut(algo).with_context(|| unknown("cut", algo))?;
-            Plan::new(dfs(), Some(cuts), None)?
+            (Plan::new(dfs(), Some(cuts), None)?, cuts.info().id)
         }
     };
     let g = topo.graph();
@@ -389,37 +409,50 @@ fn sets(target: &Target, kind: SetKind, algo: &str, out: Option<PathBuf>) -> Res
             .expect("a pair without an error has its sets")
             .clone())
     })?;
-    let families: Vec<SetFamily> = results.into_iter().filter_map(|(_, f)| f).collect();
     let ids = topo.ids();
+    let families: Vec<SetFamily> = results
+        .iter()
+        .filter_map(|(_, f)| f.as_ref().ok().cloned())
+        .collect();
+    let text = match batch.format() {
+        Format::Text => sets_text(&families, kind, target.src.is_some(), &ids),
+        Format::Csv => sets_csv(&families, &ids),
+        Format::Json => sets_json(display_name(&topo), kind, id, &ids, &results),
+    };
+    write_out(batch.out.clone(), &text)
+}
 
-    if out.is_some() {
-        return write_out(out, &sets_csv(&families, &ids));
-    }
+/// One pair's sets one per line, or every pair's sets as `src -> dst (n): ...` lines;
+/// then the count.
+fn sets_text(families: &[SetFamily], kind: SetKind, one_pair: bool, ids: &[&str]) -> String {
     let what = match kind {
         SetKind::Paths => "path",
         SetKind::Cuts => "cut",
     };
     let plural = |n: usize, noun: &str| format!("{n} {noun}{}", if n == 1 { "" } else { "s" });
-    if target.src.is_some() {
+    let mut out = String::new();
+    if one_pair {
         let sets = &families[0].sets;
         for set in sets {
-            println!("{}", format_set(set, &ids));
+            out += &format_set(set, ids);
+            out.push('\n');
         }
-        println!("{}", plural(sets.len(), &format!("{what} set")));
-        return Ok(());
+        out += &plural(sets.len(), &format!("{what} set"));
+        out.push('\n');
+        return out;
     }
-    for f in &families {
-        let sets: Vec<String> = f.sets.iter().map(|set| format_set(set, &ids)).collect();
+    for f in families {
+        let sets: Vec<String> = f.sets.iter().map(|set| format_set(set, ids)).collect();
         let (src, dst) = (ids[f.src as usize], ids[f.dst as usize]);
-        println!("{src} -> {dst} ({}): {}", sets.len(), sets.join(", "));
+        out += &format!("{src} -> {dst} ({}): {}\n", sets.len(), sets.join(", "));
     }
     let total = families.iter().map(|f| f.sets.len()).sum();
-    println!(
-        "{}, {}",
+    out += &format!(
+        "{}, {}\n",
         plural(families.len(), "pair"),
         plural(total, &format!("{what} set"))
     );
-    Ok(())
+    out
 }
 
 /// Path sets and, if the plan has cuts, cut sets of one pair, kept for --save-sets.
@@ -455,7 +488,7 @@ fn avail(args: &AvailArgs) -> Result<()> {
         .context("--p or --link-prob")?;
     let one_pair = args.target.src.is_some();
 
-    let results: Vec<PairOutput<(Vec<f64>, Option<PairSets>)>> = match &args.sets {
+    let results: Vec<PairOutcome<(Vec<f64>, Option<PairSets>)>> = match &args.sets {
         Some(dir) => {
             let families = load_sets(dir, &topo, avail.input())?;
             let by_pair: HashMap<_, _> = families.iter().map(|f| ((f.src, f.dst), f)).collect();
@@ -497,7 +530,7 @@ fn avail(args: &AvailArgs) -> Result<()> {
     let mut rows: Vec<AvailabilityRow> = Vec::new();
     let (mut paths, mut cuts) = (Vec::new(), Vec::new());
     for (pair, output) in results {
-        let (values, sets) = output.unzip();
+        let (values, sets) = output.ok().unzip();
         rows.push((pair, values));
         if let Some((p, c)) = sets.flatten() {
             paths.push(p);

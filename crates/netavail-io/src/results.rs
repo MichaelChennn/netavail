@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use netavail_core::cache::AlgoKey;
 use netavail_core::control::{Cancelled, Stage, StageEvent};
 use netavail_core::graph::Fingerprint;
-use netavail_core::types::{NodeId, SetFamily, SetKind};
+use netavail_core::types::{NodeId, NodeSet, SetFamily, SetKind};
 use netavail_core::{Control, PairResult};
 use serde::{Deserialize, Serialize};
 
@@ -176,6 +176,67 @@ pub fn sets_csv(families: &[SetFamily], ids: &[&str]) -> String {
     out
 }
 
+/// A pair and what was computed for it, or the error that stopped it.
+pub type PairOutcome<T> = ((NodeId, NodeId), Result<T, String>);
+
+/// One pair in JSON: its nodes, then its result or its error.
+#[derive(Serialize)]
+struct PairJson<'a> {
+    src: &'a str,
+    dst: &'a str,
+    #[serde(flatten)]
+    outcome: Outcome<'a>,
+}
+
+/// Written as one field named after the variant, such as `"sets": [...]`.
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Outcome<'a> {
+    Sets(Vec<Vec<&'a str>>),
+    Error(&'a str),
+}
+
+#[derive(Serialize)]
+struct SetsJson<'a> {
+    topology: &'a str,
+    kind: &'a str,
+    algo: &'a str,
+    pairs: Vec<PairJson<'a>>,
+}
+
+/// Sets as one line of JSON: the topology, the algorithm, and each pair's sets as node ids.
+pub fn sets_json(
+    topology: &str,
+    kind: SetKind,
+    algo: &str,
+    ids: &[&str],
+    rows: &[PairOutcome<SetFamily>],
+) -> String {
+    let name = |set: &NodeSet| set.iter().map(|&v| ids[v as usize]).collect();
+    let pairs = rows
+        .iter()
+        .map(|((src, dst), outcome)| PairJson {
+            src: ids[*src as usize],
+            dst: ids[*dst as usize],
+            outcome: match outcome {
+                Ok(f) => Outcome::Sets(f.sets.iter().map(name).collect()),
+                Err(e) => Outcome::Error(e),
+            },
+        })
+        .collect();
+    let kind = match kind {
+        SetKind::Paths => "paths",
+        SetKind::Cuts => "cuts",
+    };
+    let doc = SetsJson {
+        topology,
+        kind,
+        algo,
+        pairs,
+    };
+    serde_json::to_string(&doc).expect("sets always serialize") + "\n"
+}
+
 /// Contents of `meta.json` next to exported sets: which graph and algorithms produced them.
 #[derive(Serialize, Debug)]
 pub struct Meta {
@@ -236,6 +297,26 @@ mod tests {
     use netavail_core::sets::minimalpaths::Dfs;
     use netavail_core::{Error, Graph, NoControl, Plan, run_pair};
     use std::sync::atomic::{AtomicU32, Ordering};
+
+    #[test]
+    fn sets_json_names_nodes_by_id_and_keeps_failed_pairs() {
+        let family = SetFamily {
+            src: 0,
+            dst: 2,
+            kind: SetKind::Paths,
+            sets: vec![vec![0, 1, 2]],
+        };
+        let rows = vec![((0, 2), Ok(family)), ((1, 2), Err("cancelled".to_string()))];
+
+        let text = sets_json("path", SetKind::Paths, "dfs", &["a", "b", "c"], &rows);
+
+        assert_eq!(
+            text,
+            r#"{"topology":"path","kind":"paths","algo":"dfs","pairs":[{"src":"a","dst":"c","sets":[["a","b","c"]]},{"src":"b","dst":"c","error":"cancelled"}]}"#
+                .to_string()
+                + "\n"
+        );
+    }
 
     #[test]
     fn timer_records_each_stage_between_its_events() {

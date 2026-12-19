@@ -582,6 +582,7 @@ dependencies = [
  "netavail-core",
  "netavail-io",
  "rayon",
+ "serde_json",
 ]
 
 [[package]]

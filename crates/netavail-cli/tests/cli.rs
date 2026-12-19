@@ -721,3 +721,79 @@ fn algorithms_columns_line_up() {
         assert_ne!(line.as_bytes()[column], b' ', "{line}");
     }
 }
+
+fn json(out: &Output) -> serde_json::Value {
+    assert!(out.status.success(), "{}", stderr(out));
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+#[test]
+fn format_json_prints_one_pair_with_its_sets() {
+    let doc = json(&netavail(&[
+        "cuts",
+        "Germany_17",
+        "0",
+        "16",
+        "--format",
+        "json",
+    ]));
+
+    assert_eq!(doc["topology"], "Germany_17");
+    assert_eq!(doc["kind"], "cuts");
+    assert_eq!(doc["algo"], "decision_tree");
+    let pairs = doc["pairs"].as_array().unwrap();
+    assert_eq!(pairs.len(), 1);
+    assert_eq!(pairs[0]["src"], "0");
+    assert_eq!(pairs[0]["dst"], "16");
+    assert_eq!(pairs[0]["sets"].as_array().unwrap().len(), 10);
+    assert_eq!(pairs[0]["sets"][2], serde_json::json!(["9", "12"]));
+}
+
+#[test]
+fn format_json_prints_every_pair_in_the_same_shape() {
+    let doc = json(&netavail(&["paths", "Germany_17", "--format", "json"]));
+
+    assert_eq!(doc["kind"], "paths");
+    let pairs = doc["pairs"].as_array().unwrap();
+    assert_eq!(pairs.len(), 136);
+    assert_eq!(
+        pairs[0]["sets"][0],
+        serde_json::json!(["0", "13", "1"]),
+        "{}",
+        pairs[0]
+    );
+}
+
+#[test]
+fn format_csv_prints_what_out_writes() {
+    let printed = netavail(&["cuts", "Germany_17", "--format", "csv"]);
+
+    assert!(printed.status.success(), "{}", stderr(&printed));
+    assert_eq!(
+        stdout(&printed),
+        csv_out("format_csv", &["cuts", "Germany_17"])
+    );
+}
+
+#[test]
+fn out_writes_the_format_given() {
+    let dir = tmp_dir("out_format");
+    for (format, start) in [("text", "[0]\n"), ("json", "{\"topology\":")] {
+        let file = dir.join(format);
+        let args = ["cuts", "Germany_17", "0", "16", "--format", format, "--out"];
+        let out = netavail(&[&args[..], &[file.to_str().unwrap()]].concat());
+
+        assert!(out.status.success(), "{}", stderr(&out));
+        assert!(stdout(&out).is_empty(), "{}", stdout(&out));
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.starts_with(start), "{text}");
+    }
+}
+
+#[test]
+fn format_rejects_an_unknown_value() {
+    let out = netavail(&["cuts", "Germany_17", "--format", "xml"]);
+
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("text, csv, json"), "{}", stderr(&out));
+}
