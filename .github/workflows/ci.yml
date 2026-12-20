@@ -54,8 +54,13 @@ jobs:
       - run: cargo clippy -p netavail-wasm --all-targets --target wasm32-unknown-unknown -- -D warnings
       - run: wasm-pack test --node crates/netavail-wasm
 
+  # The oldest Python the package supports and the newest
   python:
-    name: Python package build and pytest
+    name: Python package (${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,8 +69,13 @@ jobs:
       - uses: actions/checkout@v5
       - uses: Swatinem/rust-cache@v2
       - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
       - run: uv sync --group dev --no-install-project
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
       - run: uv run --no-sync maturin develop
+      - run: uv run --no-sync mypy
       - run: uv run --no-sync pytest
 
   # Unit tests of the page's TS logic; they need no wasm build
