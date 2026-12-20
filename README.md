@@ -25,15 +25,31 @@ the two nodes, then computes the availability from them.
 
 ## Install
 
-Prebuilt downloads for Linux, macOS and Windows are coming soon on the Releases page.
+On Linux or macOS:
 
-For now, build it with Rust. If you don't have Rust, get it from <https://rustup.rs>. Then run:
+```sh
+curl -LsSf https://michaelchennn.github.io/netavail/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"
+```
+
+This puts `netavail` in `~/.local/bin`. Check it with `netavail -h`.
+You can also download it yourself from the
+[Releases page](https://github.com/MichaelChennn/netavail/releases/latest).
+
+### Build with Cargo
+
+Or build it with Rust. If you don't have Rust, get it from <https://rustup.rs>. Then run:
 
 ```sh
 cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked
 ```
 
-This puts a `netavail` command on your PATH. Check it with `netavail -h`.
+This puts a `netavail` command on your PATH.
 
 ## Quick start
 
