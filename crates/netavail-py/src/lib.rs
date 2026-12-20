@@ -9,6 +9,8 @@ use netavail_core::{
     Cache, Error, NoControl, Plan, ProbabilityMap, all_pairs, map_pairs, run_pair_cached,
 };
 use netavail_io::examples;
+use netavail_io::reference::read_sets_with;
+use netavail_io::results::sets_csv;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -336,6 +338,81 @@ fn availability(
     first_error(topology, results)
 }
 
+fn set_kind(kind: &str) -> PyResult<SetKind> {
+    match kind {
+        "paths" => Ok(SetKind::Paths),
+        "cuts" => Ok(SetKind::Cuts),
+        _ => Err(value_error(format!("unknown set kind {kind:?}"))),
+    }
+}
+
+/// Rows of a set CSV, nodes as written in the file.
+#[pyfunction]
+fn read_sets(text: &str, kind: &str) -> PyResult<Vec<(String, String, NamedSets)>> {
+    // Number the ids in order of appearance, then map back
+    let ids = std::cell::RefCell::new(Vec::<String>::new());
+    let node = |id: &str| -> Result<NodeId, String> {
+        let mut ids = ids.borrow_mut();
+        let i = ids.iter().position(|x| x == id).unwrap_or_else(|| {
+            ids.push(id.to_string());
+            ids.len() - 1
+        });
+        Ok(i as NodeId)
+    };
+    let families = read_sets_with(text, set_kind(kind)?, &node).map_err(value_error)?;
+    let ids = ids.into_inner();
+    let id = |n: NodeId| ids[n as usize].clone();
+    Ok(families
+        .into_iter()
+        .map(|f| {
+            let sets = f
+                .sets
+                .iter()
+                .map(|s| s.iter().map(|&n| id(n)).collect())
+                .collect();
+            (id(f.src), id(f.dst), sets)
+        })
+        .collect())
+}
+
+/// A set CSV from rows of (src, dst, sets), nodes written as given.
+#[pyfunction]
+fn write_sets(rows: Vec<(String, String, NamedSets)>, kind: &str) -> PyResult<String> {
+    let kind = set_kind(kind)?;
+    let mut ids: Vec<String> = Vec::new();
+    let mut index: HashMap<String, NodeId> = HashMap::new();
+    let mut node = |id: &str| -> PyResult<NodeId> {
+        if id.contains([',', '[', ']']) {
+            return Err(value_error(format!("node id {id:?} has , [ or ]")));
+        }
+        Ok(*index.entry(id.to_string()).or_insert_with(|| {
+            ids.push(id.to_string());
+            (ids.len() - 1) as NodeId
+        }))
+    };
+    let mut families = Vec::new();
+    for (src, dst, sets) in &rows {
+        let (src, dst) = (node(src)?, node(dst)?);
+        let sets = sets
+            .iter()
+            .map(|s| s.iter().map(|n| node(n)).collect::<PyResult<Vec<_>>>())
+            .collect::<PyResult<Vec<_>>>()?;
+        families.push(SetFamily {
+            kind,
+            src,
+            dst,
+            sets,
+        });
+    }
+    // The header names the kind; with no rows, say it all the same
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut text = sets_csv(&families, &ids);
+    if families.is_empty() && kind == SetKind::Cuts {
+        text = text.replace("pathsets", "mincutsets");
+    }
+    Ok(text)
+}
+
 /// Names of the built-in example topologies.
 #[pyfunction]
 fn topologies() -> Vec<&'static str> {
@@ -376,6 +453,8 @@ fn _netavail(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Topology>()?;
     m.add_function(wrap_pyfunction!(sets, m)?)?;
     m.add_function(wrap_pyfunction!(availability, m)?)?;
+    m.add_function(wrap_pyfunction!(read_sets, m)?)?;
+    m.add_function(wrap_pyfunction!(write_sets, m)?)?;
     m.add_function(wrap_pyfunction!(topologies, m)?)?;
     m.add_function(wrap_pyfunction!(algorithms, m)?)?;
     Ok(())
