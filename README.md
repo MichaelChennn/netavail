@@ -21,6 +21,8 @@ the two nodes, then computes the availability from them.
 
 **Demo:** <https://michaelchennn.github.io/netavail/>
 
+**Docs:** <https://michaelchennn.github.io/netavail/docs/>
+
 ## Install
 
 Prebuilt downloads for Linux, macOS and Windows are coming soon on the Releases page.
