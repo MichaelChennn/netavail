@@ -3,6 +3,7 @@
 ## Releases
 
 A pushed `v*` tag is the whole release: `.github/workflows/release.yml` builds five targets, installs each with the install scripts on five runners, then publishes the GitHub Release with generated notes.
+The same workflow builds an abi3 Python wheel per platform and tests each with pip and pytest on Python 3.10; a failing wheel blocks the release, and wheels are not attached to it.
 No step on the Releases page is manual.
 
 - A tag push publishes a public Release, so tag only on the user's own words.
@@ -11,5 +12,5 @@ No step on the Releases page is manual.
 - A tag with `-` (e.g. `v0.2.0-rc.1`) becomes a pre-release, which `releases/latest` skips, so the one-line install keeps serving the last full release.
 - `web/public/install.sh` and `install.ps1` are served from GitHub Pages and download `releases/latest/download/netavail-<target>.tar.gz` (`.zip` on Windows).
   Archive names carry no version on purpose; renaming them or changing the target list means changing both scripts in the same PR.
-- A PR that changes the workflow or the scripts runs the build and install jobs and stops before publishing; a manual run does the same.
+- A PR that changes the workflow, the scripts or `crates/netavail-py/pyproject.toml` runs the build, install and wheel jobs and stops before publishing; a manual run does the same.
   That is how to test a release change before tagging.
