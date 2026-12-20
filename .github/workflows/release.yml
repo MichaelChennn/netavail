@@ -1,13 +1,14 @@
 # Builds netavail for Linux, macOS and Windows.
 # A pushed tag like v0.1.0 publishes the archives to a GitHub Release; a tag with "-" is a pre-release.
-# A manual run, or a PR that changes this file, only builds and keeps the archives as run artifacts.
+# Before that, each archive is installed with web/public/install.sh or install.ps1 and run.
+# A manual run, or a PR that changes this file or the install scripts, stops before publishing.
 name: Release
 
 on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [.github/workflows/release.yml]
+    paths: [.github/workflows/release.yml, web/public/install.sh, web/public/install.ps1]
   workflow_dispatch:
 
 permissions:
@@ -77,9 +78,44 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  # Installs each archive the way users do, from a local server standing in for the Release
+  install:
+    name: install (${{ matrix.os }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      NETAVAIL_DOWNLOAD_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          python3 -m http.server 8000 --directory dist > /dev/null 2>&1 &
+          sleep 2
+          NETAVAIL_INSTALL_DIR="$RUNNER_TEMP/bin" sh < web/public/install.sh
+          "$RUNNER_TEMP/bin/netavail" avail Germany_17 0 16
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process python -ArgumentList '-m', 'http.server', '8000', '--directory', 'dist' -WindowStyle Hidden
+          Start-Sleep 3
+          $env:NETAVAIL_INSTALL_DIR = "$env:RUNNER_TEMP\bin"
+          # Windows PowerShell 5.1, the one users have
+          powershell -ExecutionPolicy ByPass -c "Get-Content -Raw web/public/install.ps1 | iex"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP\bin\netavail.exe" avail Germany_17 0 16
+
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: install
     runs-on: ubuntu-latest
     permissions:
       contents: write
