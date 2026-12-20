@@ -3,16 +3,14 @@
 use std::fmt::Write;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use clap::Args;
-use netavail_core::types::{NodeId, SetFamily, SetKind};
-use netavail_core::{Cache, Graph, Plan, ProbabilityMap, map_pairs, registry, run_pair_cached};
+use netavail_core::types::NodeId;
 use netavail_io::Prob;
-use netavail_io::results::{PairReport, StageTimer, StageTimes, times_csv};
+use netavail_io::bench::{Entry, Run, Verdict, fastest, references, verdict};
+use netavail_io::results::{PairReport, times_csv};
 
-use super::{
-    CtrlC, Target, clock, dfs, display_name, pairs, read_topology, unknown, watch_ctrl_c, write_out,
-};
+use super::{CtrlC, Target, clock, display_name, pairs, read_topology, watch_ctrl_c, write_out};
 
 #[derive(Args)]
 pub struct BenchArgs {
@@ -45,197 +43,31 @@ pub struct BenchArgs {
     pub threads: usize,
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Kind {
-    Paths,
-    Cuts,
-    Avail,
-}
-
-impl Kind {
-    fn name(self) -> &'static str {
-        match self {
-            Kind::Paths => "paths",
-            Kind::Cuts => "cuts",
-            Kind::Avail => "avail",
-        }
-    }
-}
-
-/// One algorithm to time and the plan that runs it.
-struct Entry {
-    id: &'static str,
-    kind: Kind,
-    plan: Plan,
-    /// The cut algorithm feeding an availability algorithm, if it needs one.
-    cut_algo: Option<&'static str>,
-}
-
-fn entry(id: &str, cut_algo: &str) -> Result<Entry> {
-    if let Some(a) = registry::find_path(id) {
-        let plan = Plan::new(a, None, None)?;
-        return Ok(Entry {
-            id: a.info().id,
-            kind: Kind::Paths,
-            plan,
-            cut_algo: None,
-        });
-    }
-    if let Some(c) = registry::find_cut(id) {
-        let plan = Plan::new(dfs(), Some(c), None)?;
-        return Ok(Entry {
-            id: c.info().id,
-            kind: Kind::Cuts,
-            plan,
-            cut_algo: None,
-        });
-    }
-    if let Some(a) = registry::find_availability(id) {
-        let cuts = match a.input() {
-            SetKind::Cuts => {
-                Some(registry::find_cut(cut_algo).with_context(|| unknown("cut", cut_algo))?)
-            }
-            SetKind::Paths => None,
-        };
-        let plan = Plan::new(dfs(), cuts, Some(a))?;
-        let cut_algo = cuts.map(|c| c.info().id);
-        return Ok(Entry {
-            id: a.info().id,
-            kind: Kind::Avail,
-            plan,
-            cut_algo,
-        });
-    }
-    bail!("unknown algorithm {id:?}; see `netavail algorithms`")
-}
-
-/// What one pair's result is compared on.
-#[derive(Debug)]
-enum Outcome {
-    Sets(SetFamily),
-    Values(Vec<f64>),
-}
-
-/// Sets must be equal once normalized; availabilities within 1e-9, as in `verify`.
-fn agrees(a: &Outcome, b: &Outcome) -> bool {
-    match (a, b) {
-        (Outcome::Sets(x), Outcome::Sets(y)) => x == y,
-        (Outcome::Values(x), Outcome::Values(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| (x - y).abs() <= 1e-9)
-        }
-        _ => false,
-    }
-}
-
-/// One run of one algorithm over all pairs; `None` outcomes are failed pairs.
-struct Run {
-    reports: Vec<PairReport>,
-    outcomes: Vec<Option<Outcome>>,
-}
-
-impl Run {
-    /// Sum of each stage over all pairs; `None` if the stage never ran.
-    fn stages(&self) -> StageTimes {
-        let sum = |f: fn(&StageTimes) -> Option<f64>| {
-            self.reports
-                .iter()
-                .filter_map(|r| f(&r.times))
-                .fold(None, |acc: Option<f64>, t| Some(acc.unwrap_or(0.0) + t))
-        };
-        StageTimes {
-            paths_ms: sum(|t| t.paths_ms),
-            cuts_ms: sum(|t| t.cuts_ms),
-            prepare_ms: sum(|t| t.prepare_ms),
-            evaluate_ms: sum(|t| t.evaluate_ms),
-        }
-    }
-
-    fn total_ms(&self) -> f64 {
-        let s = self.stages();
-        [s.paths_ms, s.cuts_ms, s.prepare_ms, s.evaluate_ms]
-            .into_iter()
-            .flatten()
-            .sum()
-    }
-}
-
-fn run_once(
-    e: &Entry,
-    g: &Graph,
-    pairs: &[(NodeId, NodeId)],
-    scenarios: &[ProbabilityMap],
-) -> Result<Run> {
-    let fingerprint = g.fingerprint();
-    let outputs = map_pairs(pairs, &CtrlC, |src, dst| {
-        let timer = StageTimer::new(&clock, &CtrlC);
-        let mut cache = Cache::for_fingerprint(fingerprint);
-        let result = run_pair_cached(&e.plan, g, src, dst, scenarios, &timer, &mut cache);
-        let keys = e.plan.keys(cache.graph(), src, dst);
-        let outcome = match (&result.error, e.kind) {
-            (Some(_), _) => None,
-            (None, Kind::Paths) => cache
-                .paths(&keys.paths)
-                .map(|f| Outcome::Sets(f.normalize())),
-            (None, Kind::Cuts) => keys
-                .cuts
-                .and_then(|k| cache.cuts(&k))
-                .map(|f| Outcome::Sets(f.normalize())),
-            (None, Kind::Avail) => Some(Outcome::Values(result.availability.clone())),
-        };
-        (
-            PairReport {
-                result,
-                times: timer.times(),
-            },
-            outcome,
-        )
-    });
-    if outputs.len() < pairs.len() {
-        bail!("cancelled");
-    }
-    let (reports, outcomes) = outputs.into_iter().unzip();
-    Ok(Run { reports, outcomes })
-}
-
-/// The result column for `run`, compared with the first algorithm of its kind.
-fn verdict(
-    run: &Run,
-    reference: Option<&Run>,
-    pairs: &[(NodeId, NodeId)],
-    ids: &[&str],
-) -> (String, bool) {
-    let failed = run.outcomes.iter().filter(|o| o.is_none()).count();
+/// The result column: "reference", "same" or which pairs differ, then failures.
+fn describe(v: &Verdict, pairs: &[(NodeId, NodeId)], ids: &[&str]) -> String {
     let mut parts = Vec::new();
-    let mut ok = true;
-    match reference {
-        None => parts.push("reference".to_string()),
-        Some(reference) => {
-            let differ: Vec<usize> = (0..pairs.len())
-                .filter(|&i| match (&run.outcomes[i], &reference.outcomes[i]) {
-                    (Some(a), Some(b)) => !agrees(a, b),
-                    _ => false,
-                })
-                .collect();
-            match differ.first() {
-                None => parts.push("same".to_string()),
-                Some(&i) => {
-                    ok = false;
-                    let (s, d) = pairs[i];
-                    let noun = if differ.len() == 1 { "pair" } else { "pairs" };
-                    parts.push(format!(
-                        "DIFFERS on {} {noun} (first: {},{})",
-                        differ.len(),
-                        ids[s as usize],
-                        ids[d as usize]
-                    ));
-                }
-            }
+    match (v.reference, v.differing.first()) {
+        (true, _) => parts.push("reference".to_string()),
+        (false, None) => parts.push("same".to_string()),
+        (false, Some(&i)) => {
+            let (s, d) = pairs[i];
+            let noun = if v.differing.len() == 1 {
+                "pair"
+            } else {
+                "pairs"
+            };
+            parts.push(format!(
+                "DIFFERS on {} {noun} (first: {},{})",
+                v.differing.len(),
+                ids[s as usize],
+                ids[d as usize]
+            ));
         }
     }
-    if failed > 0 {
-        parts.push(format!("{failed} failed"));
+    if v.failed > 0 {
+        parts.push(format!("{} failed", v.failed));
     }
-    (parts.join(", "), ok)
+    parts.join(", ")
 }
 
 /// Milliseconds for the table: `-` if the stage never ran.
@@ -252,7 +84,9 @@ pub fn bench(args: &BenchArgs) -> Result<bool> {
     let entries = args
         .algo
         .iter()
-        .map(|id| entry(id, &args.cut_algo))
+        .map(|id| {
+            Entry::new(id, &args.cut_algo).map_err(|e| anyhow!("{e}; see `netavail algorithms`"))
+        })
         .collect::<Result<Vec<_>>>()?;
     let scenarios = args
         .p
@@ -267,14 +101,10 @@ pub fn bench(args: &BenchArgs) -> Result<bool> {
     // Fastest run of each algorithm
     let mut runs: Vec<Run> = Vec::new();
     for e in &entries {
-        let mut best: Option<Run> = None;
-        for _ in 0..args.repeat {
-            let run = run_once(e, g, &pairs, &scenarios)?;
-            if best.as_ref().is_none_or(|b| run.total_ms() < b.total_ms()) {
-                best = Some(run);
-            }
-        }
-        runs.push(best.expect("repeat is at least 1"));
+        let Some(run) = fastest(e, g, &pairs, &scenarios, args.repeat, &clock, &CtrlC) else {
+            bail!("cancelled");
+        };
+        runs.push(run);
     }
 
     let ids = topo.ids();
@@ -298,13 +128,10 @@ pub fn bench(args: &BenchArgs) -> Result<bool> {
     )
     .unwrap();
     let mut all_agree = true;
-    for (i, (e, run)) in entries.iter().zip(&runs).enumerate() {
-        let reference = entries[..i]
-            .iter()
-            .position(|r| r.kind == e.kind)
-            .map(|r| &runs[r]);
-        let (result, ok) = verdict(run, reference, &pairs, &ids);
-        all_agree &= ok;
+    for ((e, run), reference) in entries.iter().zip(&runs).zip(references(&entries)) {
+        let v = verdict(run, reference.map(|r| &runs[r]));
+        all_agree &= v.differing.is_empty();
+        let result = describe(&v, &pairs, &ids);
         let s = run.stages();
         writeln!(
             out,
@@ -341,38 +168,25 @@ pub fn bench(args: &BenchArgs) -> Result<bool> {
 mod tests {
     use super::*;
 
-    fn run(outcomes: Vec<Option<Outcome>>) -> Run {
-        Run {
-            reports: Vec::new(),
-            outcomes,
-        }
-    }
-
     #[test]
-    fn verdict_names_the_first_differing_pair_and_counts_failures() {
+    fn describe_names_the_first_differing_pair_and_counts_failures() {
         let pairs = [(0, 1), (0, 2), (1, 2)];
         let ids = ["a", "b", "c"];
-        let reference = run(vec![
-            Some(Outcome::Values(vec![0.5])),
-            Some(Outcome::Values(vec![0.25])),
-            Some(Outcome::Values(vec![0.125])),
-        ]);
-        let other = run(vec![
-            Some(Outcome::Values(vec![0.5 + 1e-12])),
-            Some(Outcome::Values(vec![0.3])),
-            None,
-        ]);
+        let reference = Verdict {
+            reference: true,
+            differing: vec![],
+            failed: 0,
+        };
+        let other = Verdict {
+            reference: false,
+            differing: vec![2],
+            failed: 1,
+        };
 
+        assert_eq!(describe(&reference, &pairs, &ids), "reference");
         assert_eq!(
-            verdict(&reference, None, &pairs, &ids),
-            ("reference".to_string(), true)
-        );
-        assert_eq!(
-            verdict(&other, Some(&reference), &pairs, &ids),
-            (
-                "DIFFERS on 1 pair (first: a,c), 1 failed".to_string(),
-                false
-            )
+            describe(&other, &pairs, &ids),
+            "DIFFERS on 1 pair (first: b,c), 1 failed"
         );
     }
 }

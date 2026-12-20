@@ -2,6 +2,7 @@
 //!
 //! Takes text, not paths, so it also works in the browser.
 
+pub mod bench;
 #[cfg(feature = "examples")]
 pub mod examples;
 pub mod reference;
