@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI reference · netavail docs</title>
+<meta name="description" content="Every command and option of the netavail command line.">
+<script>
+// The theme before the first paint: the saved choice, else the system's.
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch {}
+  document.documentElement.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+})();
+</script>
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<div class="grid">
+
+<aside class="side">
+  <a class="brand" href="../">netavail<span class="sub">docs</span></a>
+  <button class="menu" aria-label="Menu">Menu</button>
+  <p class="nav-h">Docs</p>
+  <ol class="nav">
+      <li><a href="../">Getting started</a></li>
+      <li><a href="../installation/">Installation</a></li>
+      <li><a href="../cli/" aria-current="page">CLI reference</a></li>
+  </ol>
+  <p class="nav-h">Elsewhere</p>
+  <ol class="nav ext">
+    <li><a href="../../">Demo</a></li>
+    <li><a href="https://github.com/MichaelChennn/netavail">GitHub</a></li>
+  </ol>
+  <button class="theme" id="theme" aria-label="Light or dark" title="Light or dark"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+</aside>
+
+<main>
+<article class="page">
+<h1>CLI reference</h1>
+<p>Every command and option of <code>netavail</code>. The same text is in <code>netavail &lt;COMMAND&gt; -h</code>.</p>
+<h2 data-cmd id="netavail"><a href="#netavail">netavail</a></h2>
+<p>Network availability from minimal path and cut sets.</p>
+<h3 id="netavail-usage"><a href="#netavail-usage">Usage</a></h3>
+<div class="code"><pre>netavail &lt;COMMAND&gt;</pre></div>
+<h3 id="netavail-commands"><a href="#netavail-commands">Commands</a></h3>
+<dl class="defs cmds">
+<dt><a href="#netavail-paths"><code>netavail paths</code></a></dt>
+<dd>Minimal path sets: each a set of nodes that connects SRC to DST</dd>
+<dt><a href="#netavail-cuts"><code>netavail cuts</code></a></dt>
+<dd>Minimal cut sets: each a set of nodes whose failure disconnects SRC from DST</dd>
+<dt><a href="#netavail-avail"><code>netavail avail</code></a></dt>
+<dd>Availability: the probability that SRC can reach DST</dd>
+<dt><a href="#netavail-bench"><code>netavail bench</code></a></dt>
+<dd>Time algorithms against each other and check that their results agree</dd>
+<dt><a href="#netavail-algorithms"><code>netavail algorithms</code></a></dt>
+<dd>List the algorithms you can pass to <code>--algo</code> and <code>--cut-algo</code></dd>
+<dt><a href="#netavail-topologies"><code>netavail topologies</code></a></dt>
+<dd>List the built-in example topologies and where they come from</dd>
+</dl>
+<h3 id="netavail-options"><a href="#netavail-options">Options</a></h3>
+<dl class="defs">
+<dt id="netavail-help"><a href="#netavail-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+<dt id="netavail-version"><a href="#netavail-version"><code>--version</code></a><span class="sep">, </span><code>-V</code></dt>
+<dd><p>Print the version.</p></dd>
+</dl>
+<section class="cmd-sec">
+<h2 id="netavail-paths" data-toc="netavail paths" data-cmd><a href="#netavail-paths"><code>netavail paths</code></a></h2>
+<p class="lead">Minimal path sets: each a set of nodes that connects SRC to DST.</p>
+<p>A path set is minimal when no node can be left out of it and it still connects the two ends. With SRC and DST, it prints that pair's path sets, one per line, then how many there are. Leave both out to compute every pair of the topology.</p>
+<h3 id="paths-usage"><a href="#paths-usage">Usage</a></h3>
+<div class="code"><pre>netavail paths [OPTIONS] &lt;TOPOLOGY&gt; [SRC] [DST]</pre></div>
+<h3 id="paths-arguments"><a href="#paths-arguments">Arguments</a></h3>
+<dl class="defs">
+<dt id="paths-topology"><a href="#paths-topology"><code>TOPOLOGY</code></a></dt>
+<dd><p>Topology JSON file, or the name of a built-in example. <a class="ln" href="#netavail-topologies"><code>netavail topologies</code></a> lists the examples.</p></dd>
+<dt id="paths-src"><a href="#paths-src"><code>SRC</code></a></dt>
+<dd><p>Source node, by its id in the topology or its label. Leave out SRC and DST for every pair.</p></dd>
+<dt id="paths-dst"><a href="#paths-dst"><code>DST</code></a></dt>
+<dd><p>Destination node, like SRC. Needed when SRC is given.</p></dd>
+</dl>
+<h3 id="paths-options"><a href="#paths-options">Options</a></h3>
+<dl class="defs">
+<dt id="paths-algo"><a href="#paths-algo"><code>--algo</code></a><var>id</var></dt>
+<dd><p>Path set algorithm. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them; today there is one, <code>dfs</code>.</p><p class="meta">Default: <code>dfs</code></p></dd>
+<dt id="paths-format"><a href="#paths-format"><code>--format</code></a><var>format</var></dt>
+<dd><p>How to write the result.</p><p class="meta">Default: <code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta">Possible values:</p><ul><li><code>text</code>: one set per line; for every pair, each line starts with <code>src -&gt; dst (n):</code></li><li><code>csv</code>: the reference format, one row per pair</li><li><code>json</code>: the same shape for one pair and every pair; each pair has a <code>sets</code> list of node ids, or an <code>error</code> if it failed</li></ul></dd>
+<dt id="paths-out"><a href="#paths-out"><code>--out</code></a><var>file</var></dt>
+<dd><p>Write the result to FILE instead of the terminal, as CSV unless <code>--format</code> says otherwise.</p></dd>
+<dt id="paths-threads"><a href="#paths-threads"><code>--threads</code></a><var>n</var></dt>
+<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>0</code></p></dd>
+<dt id="paths-help"><a href="#paths-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+</dl>
+<h3 id="paths-examples"><a href="#paths-examples">Examples</a></h3>
+<p>The path sets of one pair:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16</span>
+<span class="e">Germany_17: 1 pair in 58.3 µs</span>
+[0, 13, 1, 5, 9, 16]
+[0, 14, 9, 16]
+[0, 14, 12, 16]
+[0, 2, 12, 16]
+4 path sets</pre></div>
+<p>The same as JSON, for a script to read:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16 --format json</span>
+{"topology":"Germany_17","kind":"paths","algo":"dfs","pairs":[{"src":"0","dst":"16","sets":[["0","13","1","5","9","16"],["0","14","9","16"],["0","14","12","16"],["0","2","12","16"]]}]}</pre></div>
+</section>
+<section class="cmd-sec">
+<h2 id="netavail-cuts" data-toc="netavail cuts" data-cmd><a href="#netavail-cuts"><code>netavail cuts</code></a></h2>
+<p class="lead">Minimal cut sets: each a set of nodes whose failure disconnects SRC from DST.</p>
+<p>A cut set is minimal when every node in it is needed to cut the two ends apart. The output looks like that of <code>paths</code>.</p>
+<h3 id="cuts-usage"><a href="#cuts-usage">Usage</a></h3>
+<div class="code"><pre>netavail cuts [OPTIONS] &lt;TOPOLOGY&gt; [SRC] [DST]</pre></div>
+<h3 id="cuts-arguments"><a href="#cuts-arguments">Arguments</a></h3>
+<dl class="defs">
+<dt id="cuts-topology"><a href="#cuts-topology"><code>TOPOLOGY</code></a></dt>
+<dd><p>Topology JSON file, or the name of a built-in example. <a class="ln" href="#netavail-topologies"><code>netavail topologies</code></a> lists the examples.</p></dd>
+<dt id="cuts-src"><a href="#cuts-src"><code>SRC</code></a></dt>
+<dd><p>Source node, by its id in the topology or its label. Leave out SRC and DST for every pair.</p></dd>
+<dt id="cuts-dst"><a href="#cuts-dst"><code>DST</code></a></dt>
+<dd><p>Destination node, like SRC. Needed when SRC is given.</p></dd>
+</dl>
+<h3 id="cuts-options"><a href="#cuts-options">Options</a></h3>
+<dl class="defs">
+<dt id="cuts-algo"><a href="#cuts-algo"><code>--algo</code></a><var>id</var></dt>
+<dd><p>Cut set algorithm. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them, with kind <code>cuts</code>.</p><p class="meta">Default: <code>decision_tree</code></p></dd>
+<dt id="cuts-format"><a href="#cuts-format"><code>--format</code></a><var>format</var></dt>
+<dd><p>How to write the result.</p><p class="meta">Default: <code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta">Possible values:</p><ul><li><code>text</code>: one set per line; for every pair, each line starts with <code>src -&gt; dst (n):</code></li><li><code>csv</code>: the reference format, one row per pair</li><li><code>json</code>: the same shape for one pair and every pair; each pair has a <code>sets</code> list of node ids, or an <code>error</code> if it failed</li></ul></dd>
+<dt id="cuts-out"><a href="#cuts-out"><code>--out</code></a><var>file</var></dt>
+<dd><p>Write the result to FILE instead of the terminal, as CSV unless <code>--format</code> says otherwise.</p></dd>
+<dt id="cuts-threads"><a href="#cuts-threads"><code>--threads</code></a><var>n</var></dt>
+<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>0</code></p></dd>
+<dt id="cuts-help"><a href="#cuts-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+</dl>
+<h3 id="cuts-examples"><a href="#cuts-examples">Examples</a></h3>
+<p>The cut sets of one pair. <code>[0]</code> and <code>[16]</code> are the two end nodes themselves:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail cuts Germany_17 0 16</span>
+<span class="e">Germany_17: 1 pair in 24.9 µs</span>
+[0]
+[16]
+[9, 12]
+[1, 2, 14]
+[1, 12, 14]
+[2, 5, 14]
+[2, 9, 14]
+[2, 13, 14]
+[5, 12, 14]
+[12, 13, 14]
+10 cut sets</pre></div>
+</section>
+<section class="cmd-sec">
+<h2 id="netavail-avail" data-toc="netavail avail" data-cmd><a href="#netavail-avail"><code>netavail avail</code></a></h2>
+<p class="lead">Availability: the probability that SRC can reach DST.</p>
+<p>Every node is up with probability <code>p</code> and links never fail, unless <code>--p</code> and <code>--link-prob</code> say otherwise. You get one result per value of <code>--p</code>. The availability algorithm works from the path sets or the cut sets, which <code>avail</code> computes first.</p>
+<h3 id="avail-usage"><a href="#avail-usage">Usage</a></h3>
+<div class="code"><pre>netavail avail [OPTIONS] &lt;TOPOLOGY&gt; [SRC] [DST]</pre></div>
+<h3 id="avail-arguments"><a href="#avail-arguments">Arguments</a></h3>
+<dl class="defs">
+<dt id="avail-topology"><a href="#avail-topology"><code>TOPOLOGY</code></a></dt>
+<dd><p>Topology JSON file, or the name of a built-in example. <a class="ln" href="#netavail-topologies"><code>netavail topologies</code></a> lists the examples.</p></dd>
+<dt id="avail-src"><a href="#avail-src"><code>SRC</code></a></dt>
+<dd><p>Source node, by its id in the topology or its label. Leave out SRC and DST for every pair.</p></dd>
+<dt id="avail-dst"><a href="#avail-dst"><code>DST</code></a></dt>
+<dd><p>Destination node, like SRC. Needed when SRC is given.</p></dd>
+</dl>
+<h3 id="avail-options"><a href="#avail-options">Options</a></h3>
+<dl class="defs">
+<dt id="avail-algo"><a href="#avail-algo"><code>--algo</code></a><var>id</var></dt>
+<dd><p>Availability algorithm: <code>path_sdp</code>, <code>path_sdp_parallel</code>, <code>path_disjoint</code> or <code>cut_disjoint</code>. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them.</p><p class="meta">Default: <code>path_sdp</code></p></dd>
+<dt id="avail-cut-algo"><a href="#avail-cut-algo"><code>--cut-algo</code></a><var>id</var></dt>
+<dd><p>Cut set algorithm, used only when <code>--algo</code> works from cut sets (<code>cut_disjoint</code>).</p><p class="meta">Default: <code>decision_tree</code></p></dd>
+<dt id="avail-p"><a href="#avail-p"><code>--p</code></a><var>p,...</var></dt>
+<dd><p>Node availability, one result per value, separated by commas. Each value is a number in [0, 1] for every node, or <code>file</code> for each node's own <code>prob</code> in the topology.</p><p class="meta">Default: <code>0.9,0.99,0.999,0.9999</code></p></dd>
+<dt id="avail-link-prob"><a href="#avail-link-prob"><code>--link-prob</code></a><var>p</var></dt>
+<dd><p>Link availability: a number in [0, 1] for every link, or <code>file</code> for each link's own <code>prob</code>. Links never fail if left out.</p><p class="meta">Can't be used with <code>--sets</code> or <code>--save-sets</code>.</p></dd>
+<dt id="avail-save-sets"><a href="#avail-save-sets"><code>--save-sets</code></a><var>dir</var></dt>
+<dd><p>Also save the path and cut sets to DIR, so a later run can read them with <code>--sets</code>.</p><p class="meta">Can't be used with <code>--link-prob</code>.</p></dd>
+<dt id="avail-sets"><a href="#avail-sets"><code>--sets</code></a><var>dir</var></dt>
+<dd><p>Read the path or cut sets saved by <code>--save-sets</code> from DIR instead of computing them.</p><p class="meta">Can't be used with <code>--link-prob</code> or <code>--save-sets</code>.</p></dd>
+<dt id="avail-format"><a href="#avail-format"><code>--format</code></a><var>format</var></dt>
+<dd><p>How to write the result.</p><p class="meta">Default: <code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta">Possible values:</p><ul><li><code>text</code>: one line per <code>p</code> for one pair; for every pair, one row per pair and one column per <code>p</code></li><li><code>csv</code>: the reference format, one row per pair</li><li><code>json</code>: the same shape for one pair and every pair, at full precision; each pair has an <code>availability</code> list, one value per <code>p</code></li></ul></dd>
+<dt id="avail-out"><a href="#avail-out"><code>--out</code></a><var>file</var></dt>
+<dd><p>Write the result to FILE instead of the terminal, as CSV unless <code>--format</code> says otherwise.</p></dd>
+<dt id="avail-threads"><a href="#avail-threads"><code>--threads</code></a><var>n</var></dt>
+<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>0</code></p></dd>
+<dt id="avail-help"><a href="#avail-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+</dl>
+<h3 id="avail-examples"><a href="#avail-examples">Examples</a></h3>
+<p>One pair, with your own values of <code>p</code>:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16 --p 0.95,0.995</span>
+<span class="e">Germany_17: 1 pair in 91.8 µs</span>
+p        availability
+0.95     0.8995404480
+0.995    0.9899993930</pre></div>
+<p>Every pair:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17</span>
+<span class="e">Germany_17: 136 pairs in 2.18 ms</span>
+pair      0.9           0.99          0.999         0.9999
+0 -&gt; 1    0.8066829690  0.9800951965  0.9980009950  0.9998000100
+0 -&gt; 2    0.8100000000  0.9801000000  0.9980010000  0.9998000100
+0 -&gt; 3    0.7791587721  0.9797090461  0.9979970090  0.9997999700
+...</pre></div>
+<p>Each node's and link's own <code>prob</code> from a topology file (see <a class="ln" href="../#your-own-topology">Your own topology</a>):</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail tiny.json Berlin c --p file --link-prob file</span>
+p        availability
+file     0.9395595000</pre></div>
+</section>
+<section class="cmd-sec">
+<h2 id="netavail-bench" data-toc="netavail bench" data-cmd><a href="#netavail-bench"><code>netavail bench</code></a></h2>
+<p class="lead">Time algorithms against each other and check that their results agree.</p>
+<p>Each algorithm's result is compared with that of the first algorithm of its kind in <code>--algo</code>.</p>
+<h3 id="bench-usage"><a href="#bench-usage">Usage</a></h3>
+<div class="code"><pre>netavail bench [OPTIONS] --algo &lt;ID,...&gt; &lt;TOPOLOGY&gt; [SRC] [DST]</pre></div>
+<h3 id="bench-arguments"><a href="#bench-arguments">Arguments</a></h3>
+<dl class="defs">
+<dt id="bench-topology"><a href="#bench-topology"><code>TOPOLOGY</code></a></dt>
+<dd><p>Topology JSON file, or the name of a built-in example. <a class="ln" href="#netavail-topologies"><code>netavail topologies</code></a> lists the examples.</p></dd>
+<dt id="bench-src"><a href="#bench-src"><code>SRC</code></a></dt>
+<dd><p>Source node, by its id in the topology or its label. Leave out SRC and DST for every pair.</p></dd>
+<dt id="bench-dst"><a href="#bench-dst"><code>DST</code></a></dt>
+<dd><p>Destination node, like SRC. Needed when SRC is given.</p></dd>
+</dl>
+<h3 id="bench-options"><a href="#bench-options">Options</a></h3>
+<dl class="defs">
+<dt id="bench-algo"><a href="#bench-algo"><code>--algo</code></a><var>id,...</var></dt>
+<dd><p>Algorithms to time, separated by commas, of any kind.</p><p class="meta">Required.</p></dd>
+<dt id="bench-cut-algo"><a href="#bench-cut-algo"><code>--cut-algo</code></a><var>id</var></dt>
+<dd><p>Cut set algorithm that feeds the availability algorithms working from cut sets (<code>cut_disjoint</code>).</p><p class="meta">Default: <code>decision_tree</code></p></dd>
+<dt id="bench-p"><a href="#bench-p"><code>--p</code></a><var>p,...</var></dt>
+<dd><p>Node availability for the availability algorithms, one evaluation per value, as in <a class="ln" href="#avail-p"><code>avail --p</code></a>.</p><p class="meta">Default: <code>0.9,0.99,0.999,0.9999</code></p></dd>
+<dt id="bench-repeat"><a href="#bench-repeat"><code>--repeat</code></a><var>n</var></dt>
+<dd><p>Run every algorithm N times and keep its fastest run.</p><p class="meta">Default: <code>1</code></p></dd>
+<dt id="bench-out"><a href="#bench-out"><code>--out</code></a><var>file</var></dt>
+<dd><p>Also write the time of every pair and stage to FILE as CSV.</p></dd>
+<dt id="bench-threads"><a href="#bench-threads"><code>--threads</code></a><var>n</var></dt>
+<dd><p>How many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>1</code></p></dd>
+<dt id="bench-help"><a href="#bench-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+</dl>
+<h3 id="bench-examples"><a href="#bench-examples">Examples</a></h3>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail bench Germany_17 --algo decision_tree,shannon,path_product --repeat 5</span>
+Germany_17: 136 pairs, fastest of 5 runs, 1 thread
+
+algo           kind   total ms  paths ms  cuts ms  prepare ms  evaluate ms  result
+decision_tree  cuts       2.02     0.326     1.69           -            -  reference
+shannon        cuts       1.26     0.330    0.931           -            -  same
+path_product   cuts       1.09     0.310    0.777           -            -  same</pre></div>
+</section>
+<section class="cmd-sec">
+<h2 id="netavail-algorithms" data-toc="netavail algorithms" data-cmd><a href="#netavail-algorithms"><code>netavail algorithms</code></a></h2>
+<p class="lead">List the algorithms you can pass to <code>--algo</code> and <code>--cut-algo</code>.</p>
+<h3 id="algorithms-usage"><a href="#algorithms-usage">Usage</a></h3>
+<div class="code"><pre>netavail algorithms</pre></div>
+<h3 id="algorithms-options"><a href="#algorithms-options">Options</a></h3>
+<dl class="defs">
+<dt id="algorithms-help"><a href="#algorithms-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+</dl>
+<h3 id="algorithms-examples"><a href="#algorithms-examples">Examples</a></h3>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail algorithms</span>
+kind   id                 name                ver  old names           summary
+paths  dfs                DFS                   1  minimalpaths        Enumerate chordless paths by depth-first search
+cuts   decision_tree      Decision tree         1  cnf_tree            Split the path CNF on the most common node and multiply out the branches
+cuts   shannon            Shannon expansion     1                      Split the path CNF once on the most common node and multiply out both halves
+cuts   path_product       Path product          1  multiplication      Multiply out the path CNF clause by clause, absorbing supersets
+cuts   combination        Combination           1                      Try node combinations of growing size and keep those that cut every path
+cuts   combination_bits   Combination (bits)    1  combination_matrix  Combination search that drops known supersets up front and ORs path bitsets
+avail  cut_disjoint       Cut disjoint          1  mcs                 Make minimal cut sets disjoint, sum unavailability
+avail  path_disjoint      Path disjoint         1  pathset             Make minimal path sets disjoint, sum availability
+avail  path_sdp           SDP                   1  sdp                 Sum of disjoint products over sorted minimal path sets, with decomposition
+avail  path_sdp_parallel  SDP (parallel)        1                      SDP with the products of each path computed in parallel; from 200 paths up</pre></div>
+</section>
+<section class="cmd-sec">
+<h2 id="netavail-topologies" data-toc="netavail topologies" data-cmd><a href="#netavail-topologies"><code>netavail topologies</code></a></h2>
+<p class="lead">List the built-in example topologies and where they come from.</p>
+<p>Use a name anywhere a topology file goes.</p>
+<h3 id="topologies-usage"><a href="#topologies-usage">Usage</a></h3>
+<div class="code"><pre>netavail topologies</pre></div>
+<h3 id="topologies-options"><a href="#topologies-options">Options</a></h3>
+<dl class="defs">
+<dt id="topologies-help"><a href="#topologies-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
+<dd><p>Print help.</p></dd>
+</dl>
+<h3 id="topologies-examples"><a href="#topologies-examples">Examples</a></h3>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail topologies</span>
+name         nodes  edges  source
+Abilene         11     14  Topology Zoo
+Austria_24      24     50  PhyNWInfo
+dfn-bwin        10     45  SNDlib
+Germany_17      17     26  SNDlib
+Germany_50      50     88  SNDlib
+HiberniaUk      13     13  Topology Zoo
+india35         35     80  PhyNWInfo
+janos-us-ca     39     61  PhyNWInfo
+Nobel_EU        28     41  SNDlib
+Norway          27     51  PhyNWInfo
+pioro40         40     89  PhyNWInfo
+polska          12     18  SNDlib
+Spain           17     28  PhyNWInfo
+Sweden          25     29  PhyNWInfo
+USA_26          26     42  PhyNWInfo
+zib54           54     80  SNDlib
+
+Sources:
+  SNDlib        S. Orlowski et al., "SNDlib 1.0—Survivable Network Design Library", Networks 55(3), 2010
+  Topology Zoo  S. Knight et al., "The Internet Topology Zoo", IEEE JSAC 29(9), 2011
+  PhyNWInfo     S. K. Patri, Physical Network Information, github.com/SaiPatri/PhyNWInfo
+
+Use a name in place of a topology file, e.g. `netavail cuts Germany_17 0 16`.</pre></div>
+</section>
+
+<nav class="pager" aria-label="Previous and next"><a class="prev" href="../installation/"><span class="k">← Previous</span><span class="t">Installation</span></a><span class="none"></span></nav>
+<footer>
+  <p>netavail · MIT License</p>
+  <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"></path></svg></a>
+</footer>
+</article>
+</main>
+
+
+</div>
+<script src="../docs.js"></script>
+</body>
+</html>

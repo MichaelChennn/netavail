@@ -1,0 +1,152 @@
+/* netavail docs. Colours from AI Daily's press.css (grey-green paper by day, ink black by night);
+   layout after the uv docs: a 1220px grid, centred, with the site nav left. */
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/source-serif-4@5/index.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css");
+
+:root{
+  --paper:#E8EBE3; --card:#F5F7F2; --ink:#161A15; --ink-2:#333A31; --muted:#626A5E;
+  --line:rgba(22,26,21,.10); --chip:#D9DED2; --code:rgba(22,26,21,.06);
+  --shadow-pop:0 12px 32px -12px rgba(22,26,21,.30);
+  --f-title:"Source Serif 4 Variable",Georgia,serif;
+  --f-body:"Inter Variable",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono Variable",ui-monospace,monospace;
+  --fs-h1:32px; --fs-h2:25px; --fs-h3:18px; --fs-body:16px; --fs-nav:15px; --fs-toc:14px; --fs-s:13.5px; --fs-code:14px;
+  --r-pop:10px; --r-row:6px; --r-tag:4px;
+  --w-grid:1220px; --w-side:242px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+:root[data-theme="dark"]{--paper:#16171A;--card:#202226;--ink:#EDEBE6;--ink-2:#C9C6BF;--muted:#8E8B85;--line:rgba(237,235,230,.12);--chip:#2E3035;--code:rgba(237,235,230,.08);--shadow-pop:0 12px 32px -12px rgba(0,0,0,.7);color-scheme:dark}
+
+*{box-sizing:border-box}
+html{background:var(--paper);scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:var(--fs-body);line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+code,pre{font-family:var(--f-mono)}
+
+/* ========== grid ========== */
+.grid{display:grid;grid-template-columns:var(--w-side) minmax(0,1fr) var(--w-side);max-width:var(--w-grid);margin:0 auto}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
+main{min-width:0;padding:40px 24px 0}
+.page{max-width:688px}
+
+/* ========== left: wordmark, the pages, the theme button ========== */
+.side{display:flex;flex-direction:column;padding:32px 16px 24px}
+.brand{display:flex;align-items:baseline;gap:10px;margin:0 0 40px;font-family:var(--f-title);font-weight:700;font-size:24px;line-height:1;letter-spacing:.005em}
+.brand .sub{font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.24em;text-transform:uppercase;opacity:.6}
+.nav-h{margin:0 0 8px;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nav+.nav-h{margin-top:28px}
+.theme{margin-top:auto;align-self:flex-start;width:28px;height:28px;padding:5px;border:0;background:none;color:var(--ink);opacity:.35;cursor:pointer;transition:opacity .2s}
+.theme:hover{opacity:1}
+.theme svg{display:block}
+:root[data-theme="dark"] .theme .moon,:root:not([data-theme="dark"]) .theme .sun{display:none}
+.menu{display:none}
+
+/* ========== nav lists, left and right: a tick before each entry, longer and dark for the current one ========== */
+.nav,.nav ol{list-style:none;margin:0;padding:0}
+.nav a{position:relative;display:block;padding:4px 0 4px 18px;color:var(--muted);line-height:1.45;transition:color .2s}
+.nav a::before{content:"";position:absolute;left:0;top:calc(4px + .725em);width:8px;height:2px;margin-top:-1px;background:currentColor;opacity:.35;transition:width .2s var(--ease),opacity .2s}
+.nav a:hover{color:var(--ink)}
+.nav a.on,.nav a[aria-current]{color:var(--ink)}
+.nav a.on::before,.nav a[aria-current]::before{width:12px;opacity:1}
+.nav ol{display:none;margin:2px 0 8px 18px}
+.nav li.open>ol{display:block}
+.nav ol a{padding-left:14px}
+.nav ol a::before{width:5px}
+.nav ol a.on::before{width:9px}
+.side .nav{font-size:var(--fs-nav)}
+.side .nav>li>a{color:var(--ink-2)}
+.side .nav>li>a[aria-current]{color:var(--ink);font-weight:600}
+.side .nav ol{font-size:var(--fs-toc)}
+.side .ext a::after{content:" ↗";opacity:.5}
+.nav .cmd{font-family:var(--f-mono);font-size:.93em}
+
+/* ========== content ========== */
+h1,h2,h3{font-family:var(--f-title);font-weight:650;color:var(--ink);scroll-margin-top:24px}
+h1{margin:0 0 16px;font-size:var(--fs-h1);line-height:1.25;letter-spacing:-.005em}
+h2{margin:56px 0 14px;font-size:var(--fs-h2);line-height:1.3}
+h3{margin:32px 0 10px;font-size:var(--fs-h3);line-height:1.4}
+h2 a:hover::after,h3 a:hover::after{content:" #";color:var(--muted);font-weight:400}
+.page p{margin:0 0 14px}
+.page>p:first-of-type,.lead{font-size:17px;color:var(--ink-2)}
+.page ul{margin:0 0 14px;padding-left:22px}
+.page li{margin:4px 0}
+.page a.ln{text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px;text-decoration-thickness:1px}
+.page a.ln:hover{text-decoration-color:var(--ink)}
+:not(pre)>code{font-size:.86em;padding:2px 5px;border-radius:var(--r-tag);background:var(--code);color:var(--ink);white-space:nowrap}
+/* a command's own section: a rule above it, like a new chapter */
+.cmd-sec{margin-top:64px;padding-top:8px;border-top:1px solid var(--line)}
+.cmd-sec>h2{margin-top:40px}
+.cmd-sec>h2 code{all:unset;font-family:var(--f-mono);font-size:.84em;font-weight:600;letter-spacing:-.01em}
+
+/* code: the command and what it prints in one block; the prompt and stderr muted */
+.code{position:relative;margin:0 0 18px}
+pre{margin:0;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pop);overflow-x:auto;font-size:var(--fs-code);line-height:1.6;color:var(--ink-2);scrollbar-width:thin;scrollbar-color:var(--chip) transparent}
+pre .c{color:var(--ink);font-weight:500}
+pre .p{color:var(--muted);user-select:none;font-weight:400}
+pre .e{color:var(--muted)}
+/* what a block shows, said right under it: italic, a shade lighter */
+.page p.explain{font-style:italic;color:var(--ink-2)}
+.page p.explain code{font-style:normal}
+.copy{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:var(--r-row);background:var(--card);color:var(--muted);cursor:pointer;opacity:0;transition:opacity .2s,color .2s}
+.code:hover .copy,.copy:focus-visible,.copy.done{opacity:1}
+.copy:hover,.copy.done{color:var(--ink)}
+@media (hover:none){.copy{opacity:1}}
+
+/* a list of commands, arguments or options: the name, then what it does indented under it (uv) */
+.defs{margin:0 0 8px}
+.defs dt{margin-top:20px;scroll-margin-top:24px;line-height:1.6}
+.defs dt:first-child{margin-top:4px}
+.defs dt code{font-size:var(--fs-code);font-weight:600;padding:2px 6px;border-radius:var(--r-tag);background:var(--code);white-space:nowrap}
+.defs dt a:hover code{background:var(--chip)}
+.defs dt var{margin-left:4px;font-style:italic;color:var(--ink-2)}
+.defs dt .sep{color:var(--muted)}
+.defs dd{margin:6px 0 0 30px}
+.defs dd p{margin:0 0 6px}
+.defs .meta{font-size:var(--fs-s);color:var(--muted)}
+.defs .meta code{font-size:.92em}
+.defs dd ul{margin:4px 0 8px;padding-left:18px;font-size:var(--fs-s);color:var(--ink-2)}
+.defs dd li{margin:3px 0}
+/* the command list at the top: one line each */
+.defs.cmds dt{margin-top:12px}
+.defs.cmds dd{margin-top:2px;color:var(--ink-2)}
+
+table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:14.5px}
+th{text-align:left;font-weight:600;padding:8px 12px 8px 0;border-bottom:1px solid var(--ink);font-size:13px;color:var(--muted)}
+td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+
+.note{margin:0 0 18px;padding:2px 0 2px 14px;border-left:2px solid var(--muted);font-size:var(--fs-s);color:var(--muted)}
+
+/* ========== previous / next, footer ========== */
+.pager{display:flex;gap:16px;margin:72px 0 0}
+.pager a{flex:1;display:flex;flex-direction:column;gap:2px;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r-pop);transition:border-color .2s}
+.pager a:hover{border-color:var(--muted)}
+.pager .k{font-size:12.5px;color:var(--muted)}
+.pager .t{font-family:var(--f-title);font-weight:650;font-size:var(--fs-h3)}
+.pager .next{text-align:right}
+.pager .none{flex:1}
+footer{display:flex;align-items:center;gap:22px;margin:40px 0 0;padding:24px 0 48px;border-top:1px solid var(--line);font-size:var(--fs-s);color:var(--muted)}
+footer p{margin:0;flex:1}
+footer a:hover{color:var(--ink)}
+footer svg{display:block}
+
+/* ========== widths ========== */
+@media (max-width:1219px){
+  .grid{grid-template-columns:var(--w-side) minmax(0,1fr)}
+}
+@media (max-width:899px){
+  .grid{display:block}
+  .side{position:relative;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:20px 16px 0}
+  .brand{margin:0;flex:1}
+  .theme{margin:0}
+  .menu{display:block;margin-right:6px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--r-row);background:none;font:inherit;font-size:var(--fs-s);color:var(--ink);cursor:pointer}
+  .side>.nav-h,.side>.nav{display:none;flex-basis:100%}
+  .side.open>.nav-h,.side.open>.nav{display:block}
+  .side.open>.nav-h:first-of-type{margin-top:20px}
+  main{padding:28px 16px 0}
+  h1{font-size:28px}
+  h2{font-size:22px}
+  .defs dd{margin-left:16px}
+  pre{font-size:13px;padding:12px 14px}
+}
