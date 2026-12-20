@@ -12,7 +12,9 @@ name = "_netavail"
 crate-type = ["cdylib"]
 
 [dependencies]
-netavail-core.workspace = true
-netavail-io.workspace = true
+# Pairs run in parallel on rayon's thread pool
+netavail-core = { workspace = true, features = ["parallel"] }
+netavail-io = { workspace = true, features = ["examples"] }
+rayon = "1.11"
 # One wheel per platform runs on Python 3.10 and every later version
 pyo3 = { version = "0.30.1", features = ["abi3-py310"] }

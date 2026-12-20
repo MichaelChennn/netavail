@@ -1,13 +1,17 @@
 //! The `netavail._netavail` extension module; the package in `python/netavail` wraps it.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
-use netavail_core::registry;
-use netavail_core::types::SetKind;
-use netavail_core::{NoControl, Plan, run_pair};
-use netavail_io::Prob;
+use netavail_core::registry::{self, AlgoInfo};
+use netavail_core::types::{NodeId, SetFamily, SetKind};
+use netavail_core::{
+    Cache, Error, NoControl, Plan, ProbabilityMap, all_pairs, map_pairs, run_pair_cached,
+};
+use netavail_io::examples;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 fn value_error(e: impl ToString) -> PyErr {
     PyValueError::new_err(e.to_string())
@@ -32,39 +36,268 @@ impl Topology {
         Topology::from_json(&std::fs::read_to_string(path)?)
     }
 
+    /// A built-in example topology, by name, ignoring case.
+    #[staticmethod]
+    fn builtin(name: &str) -> PyResult<Topology> {
+        let example = examples::find(name).ok_or_else(|| {
+            value_error(format!(
+                "no built-in topology named {name:?}; netavail.topologies() lists them"
+            ))
+        })?;
+        Ok(Topology {
+            inner: example.topology(),
+        })
+    }
+
+    fn to_json(&self) -> String {
+        self.inner.to_json()
+    }
+
     #[getter]
     fn name(&self) -> &str {
         self.inner.name()
     }
 
+    /// Node ids, in file order.
+    #[getter]
+    fn nodes(&self) -> Vec<&str> {
+        self.inner.ids()
+    }
+
+    /// Node labels, in the order of `nodes`.
+    #[getter]
+    fn labels(&self) -> Vec<&str> {
+        self.inner
+            .nodes()
+            .iter()
+            .map(|n| n.label.as_str())
+            .collect()
+    }
+
+    /// Edges as pairs of node ids.
+    #[getter]
+    fn edges(&self) -> Vec<(&str, &str)> {
+        let ids = self.inner.ids();
+        self.inner
+            .edges()
+            .iter()
+            .map(|e| (ids[e.source as usize], ids[e.target as usize]))
+            .collect()
+    }
+
     fn __repr__(&self) -> String {
-        let g = self.inner.graph();
-        format!(
-            "<Topology {} with {} nodes>",
-            self.inner.name(),
-            g.node_count()
-        )
+        let (n, m) = (self.inner.nodes().len(), self.inner.edges().len());
+        format!("<Topology {} with {n} nodes, {m} edges>", self.inner.name())
     }
 }
 
-/// Availability of one pair, every node up with probability `p`.
-/// Nodes are found by id, then by label; algorithms by id or old name.
+impl Topology {
+    fn node(&self, name: &str) -> PyResult<NodeId> {
+        self.inner
+            .find_node(name)
+            .ok_or_else(|| value_error(format!("no node {name:?} in {}", self.inner.name())))
+    }
+
+    /// The given pairs, or every pair i < j if `None`.
+    fn pairs(&self, pairs: Option<Vec<(String, String)>>) -> PyResult<Vec<(NodeId, NodeId)>> {
+        let Some(pairs) = pairs else {
+            return Ok(all_pairs(self.inner.nodes().len() as u32));
+        };
+        pairs
+            .iter()
+            .map(|(src, dst)| {
+                let (src, dst) = (self.node(src)?, self.node(dst)?);
+                match src == dst {
+                    true => Err(value_error("src and dst must be different nodes")),
+                    false => Ok((src, dst)),
+                }
+            })
+            .collect()
+    }
+}
+
+/// Node availabilities: one p, `"file"` for each node's `prob`, or a dict by node id or label.
+#[derive(FromPyObject)]
+enum NodeProbs {
+    Uniform(f64),
+    Named(String),
+    PerNode(HashMap<String, f64>),
+}
+
+/// Link availabilities: one p or `"file"`.
+#[derive(FromPyObject)]
+enum LinkProbs {
+    Uniform(f64),
+    Named(String),
+}
+
+fn check(p: f64) -> PyResult<f64> {
+    match (0.0..=1.0).contains(&p) {
+        true => Ok(p),
+        false => Err(value_error(format!("probability {p} is outside [0, 1]"))),
+    }
+}
+
+fn file(name: &str) -> PyResult<()> {
+    match name {
+        "file" => Ok(()),
+        _ => Err(value_error(format!(
+            "expected a probability or \"file\", got {name:?}"
+        ))),
+    }
+}
+
+/// One probability per node, then, with `links`, one per edge as in the link graph.
+fn scenario(
+    topo: &Topology,
+    nodes: NodeProbs,
+    links: Option<LinkProbs>,
+) -> PyResult<ProbabilityMap> {
+    let t = &topo.inner;
+    let mut probs: Vec<f64> = match nodes {
+        NodeProbs::Uniform(p) => vec![check(p)?; t.nodes().len()],
+        NodeProbs::Named(name) => {
+            file(&name)?;
+            t.nodes().iter().map(|n| n.prob).collect()
+        }
+        NodeProbs::PerNode(map) => {
+            let mut probs = vec![None; t.nodes().len()];
+            for (name, p) in map {
+                probs[topo.node(&name)? as usize] = Some(check(p)?);
+            }
+            let ids = t.ids();
+            let missing: Vec<&str> = (0..probs.len())
+                .filter(|&i| probs[i].is_none())
+                .map(|i| ids[i])
+                .collect();
+            if !missing.is_empty() {
+                return Err(value_error(format!(
+                    "nodes_probabilities is missing nodes {missing:?}"
+                )));
+            }
+            probs.into_iter().flatten().collect()
+        }
+    };
+    match links {
+        Some(LinkProbs::Uniform(p)) => probs.extend(vec![check(p)?; t.edges().len()]),
+        Some(LinkProbs::Named(name)) => {
+            file(&name)?;
+            probs.extend(t.edges().iter().map(|e| e.prob));
+        }
+        None => {}
+    }
+    Ok(ProbabilityMap::from_nodes(&probs))
+}
+
+/// Runs `f` on a pool of `threads` threads, or on rayon's global pool if `None`.
+fn with_threads<T: Send>(threads: Option<usize>, f: impl FnOnce() -> T + Send) -> PyResult<T> {
+    match threads {
+        None => Ok(f()),
+        Some(0) => Err(value_error("threads must be at least 1")),
+        Some(n) => {
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(n)
+                .build()
+                .map_err(value_error)?;
+            Ok(pool.install(f))
+        }
+    }
+}
+
+/// The first error of a batch, naming its pair.
+fn first_error<T>(
+    topo: &Topology,
+    results: Vec<((NodeId, NodeId), Result<T, Error>)>,
+) -> PyResult<Vec<(String, String, T)>> {
+    let ids = topo.inner.ids();
+    results
+        .into_iter()
+        .map(|((src, dst), r)| {
+            let (src, dst) = (ids[src as usize], ids[dst as usize]);
+            match r {
+                Ok(v) => Ok((src.to_string(), dst.to_string(), v)),
+                Err(e) => Err(value_error(format!("{src} -> {dst}: {e}"))),
+            }
+        })
+        .collect()
+}
+
+/// Sets of one pair, each a list of node ids.
+type NamedSets = Vec<Vec<String>>;
+
+/// Path or cut sets of each pair, as lists of node ids.
 #[pyfunction]
-#[pyo3(signature = (topology, src, dst, p, algorithm, cut_algorithm = "decision_tree"))]
-fn availability(
+#[pyo3(signature = (topology, pairs, kind, algorithm, threads = None))]
+fn sets(
+    py: Python<'_>,
     topology: &Topology,
-    src: &str,
-    dst: &str,
-    p: f64,
+    pairs: Option<Vec<(String, String)>>,
+    kind: &str,
+    algorithm: &str,
+    threads: Option<usize>,
+) -> PyResult<Vec<(String, String, NamedSets)>> {
+    let unknown = |what| value_error(format!("unknown {what} algorithm {algorithm:?}"));
+    let dfs = registry::find_path("dfs").expect("dfs is registered");
+    let plan = match kind {
+        "paths" => Plan::new(
+            registry::find_path(algorithm).ok_or_else(|| unknown("path"))?,
+            None,
+            None,
+        ),
+        "cuts" => Plan::new(
+            dfs,
+            Some(registry::find_cut(algorithm).ok_or_else(|| unknown("cut"))?),
+            None,
+        ),
+        _ => return Err(value_error(format!("unknown set kind {kind:?}"))),
+    }
+    .map_err(value_error)?;
+    let pairs = topology.pairs(pairs)?;
+    let g = topology.inner.graph();
+    let fingerprint = g.fingerprint();
+    let run = || {
+        map_pairs(&pairs, &NoControl, |src, dst| {
+            let mut cache = Cache::for_fingerprint(fingerprint);
+            let result = run_pair_cached(&plan, g, src, dst, &[], &NoControl, &mut cache);
+            if let Some(e) = result.error {
+                return ((src, dst), Err(e));
+            }
+            let keys = plan.keys(cache.graph(), src, dst);
+            let family: &SetFamily = match keys.cuts {
+                Some(k) => cache.cuts(&k),
+                None => cache.paths(&keys.paths),
+            }
+            .expect("a pair without an error has its sets");
+            ((src, dst), Ok(family.sets.clone()))
+        })
+    };
+    let results = py.detach(|| with_threads(threads, run))?;
+    let ids = topology.inner.ids();
+    let named = |sets: Vec<Vec<NodeId>>| -> NamedSets {
+        sets.iter()
+            .map(|s| s.iter().map(|&n| ids[n as usize].to_string()).collect())
+            .collect()
+    };
+    Ok(first_error(topology, results)?
+        .into_iter()
+        .map(|(src, dst, sets)| (src, dst, named(sets)))
+        .collect())
+}
+
+/// Availability of each pair; with `link_prob`, links can fail too.
+#[pyfunction]
+#[pyo3(signature = (topology, pairs, nodes, algorithm, cut_algorithm = "decision_tree", link_prob = None, threads = None))]
+#[allow(clippy::too_many_arguments)] // mirrors the Python keyword arguments
+fn availability(
+    py: Python<'_>,
+    topology: &Topology,
+    pairs: Option<Vec<(String, String)>>,
+    nodes: NodeProbs,
     algorithm: &str,
     cut_algorithm: &str,
-) -> PyResult<f64> {
-    let topo = &topology.inner;
-    let node = |name: &str| {
-        topo.find_node(name)
-            .ok_or_else(|| value_error(format!("no node {name:?} in {}", topo.name())))
-    };
-    let (src, dst) = (node(src)?, node(dst)?);
+    link_prob: Option<LinkProbs>,
+    threads: Option<usize>,
+) -> PyResult<Vec<(String, String, f64)>> {
     let avail = registry::find_availability(algorithm)
         .ok_or_else(|| value_error(format!("unknown availability algorithm {algorithm:?}")))?;
     let cuts = match avail.input() {
@@ -74,19 +307,76 @@ fn availability(
         ),
         SetKind::Paths => None,
     };
-    let paths = registry::find_path("dfs").expect("dfs is registered");
-    let plan = Plan::new(paths, cuts, Some(avail)).map_err(value_error)?;
-    let scenario = topo.scenario(Prob::Uniform(p), None).map_err(value_error)?;
-    let result = run_pair(&plan, topo.graph(), src, dst, &[scenario], &NoControl);
-    match result.error {
-        Some(e) => Err(value_error(e)),
-        None => Ok(result.availability[0]),
-    }
+    let dfs = registry::find_path("dfs").expect("dfs is registered");
+    let plan = Plan::new(dfs, cuts, Some(avail)).map_err(value_error)?;
+    let pairs = topology.pairs(pairs)?;
+    // With link failures, edge i is node n + i of the link graph
+    let link_graph;
+    let g = match link_prob {
+        Some(_) => {
+            link_graph = topology.inner.link_graph();
+            &link_graph
+        }
+        None => topology.inner.graph(),
+    };
+    let scenarios = [scenario(topology, nodes, link_prob)?];
+    let fingerprint = g.fingerprint();
+    let run = || {
+        map_pairs(&pairs, &NoControl, |src, dst| {
+            let mut cache = Cache::for_fingerprint(fingerprint);
+            let result = run_pair_cached(&plan, g, src, dst, &scenarios, &NoControl, &mut cache);
+            let a = match result.error {
+                Some(e) => Err(e),
+                None => Ok(result.availability[0]),
+            };
+            ((src, dst), a)
+        })
+    };
+    let results = py.detach(|| with_threads(threads, run))?;
+    first_error(topology, results)
+}
+
+/// Names of the built-in example topologies.
+#[pyfunction]
+fn topologies() -> Vec<&'static str> {
+    examples::EXAMPLES.iter().map(|e| e.name).collect()
+}
+
+/// Every algorithm as a dict: kind, id, name, old_names, summary.
+#[pyfunction]
+fn algorithms(py: Python<'_>) -> PyResult<Vec<Bound<'_, PyDict>>> {
+    let infos = registry::path_algorithms()
+        .iter()
+        .map(|a| ("paths", a.info()))
+        .chain(
+            registry::cut_algorithms()
+                .iter()
+                .map(|a| ("cuts", a.info())),
+        )
+        .chain(
+            registry::availability_algorithms()
+                .iter()
+                .map(|a| ("avail", a.info())),
+        );
+    infos
+        .map(|(kind, info): (&str, &AlgoInfo)| {
+            let d = PyDict::new(py);
+            d.set_item("kind", kind)?;
+            d.set_item("id", info.id)?;
+            d.set_item("name", info.name)?;
+            d.set_item("old_names", info.aliases.to_vec())?;
+            d.set_item("summary", info.summary)?;
+            Ok(d)
+        })
+        .collect()
 }
 
 #[pymodule]
 fn _netavail(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Topology>()?;
+    m.add_function(wrap_pyfunction!(sets, m)?)?;
     m.add_function(wrap_pyfunction!(availability, m)?)?;
+    m.add_function(wrap_pyfunction!(topologies, m)?)?;
+    m.add_function(wrap_pyfunction!(algorithms, m)?)?;
     Ok(())
 }
