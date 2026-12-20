@@ -3,7 +3,7 @@ name = "netavail-wasm"
 description = "Browser engine for netavail (wasm-bindgen)"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 publish = false
 

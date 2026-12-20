@@ -4,7 +4,7 @@
 </p>
 
 [![CI](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml/badge.svg)](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-red.svg)](LICENSE)
 
 netavail tells you how likely it is that two nodes in a network can still reach each other
 when nodes and links can fail. It finds the minimal path sets and minimal cut sets between
@@ -340,4 +340,7 @@ If you use netavail in research, please cite the paper behind each algorithm you
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT + NO CLAUDE (MITNC-1.0)](https://github.com/the-shop/mitnc): MIT terms for everyone except Anthropic, PBC.
+This is source-available, not OSI open source.
+Parts ported from PyRBD++, PyRBD3 and Fast-MCS stay under the MIT License.
+See [LICENSE](LICENSE).

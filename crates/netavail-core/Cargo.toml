@@ -3,7 +3,7 @@ name = "netavail-core"
 description = "Network availability algorithms: path sets, cut sets, availability"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 
 [features]
