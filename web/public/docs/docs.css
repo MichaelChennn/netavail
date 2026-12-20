@@ -11,7 +11,7 @@
   --f-title:"Source Serif 4 Variable",Georgia,serif;
   --f-body:"Inter Variable",system-ui,sans-serif;
   --f-mono:"JetBrains Mono Variable",ui-monospace,monospace;
-  --fs-h1:32px; --fs-h2:25px; --fs-h3:18px; --fs-body:16px; --fs-nav:15px; --fs-toc:14px; --fs-s:13.5px; --fs-code:14px;
+  --fs-h1:32px; --fs-h2:25px; --fs-h3:18px; --fs-body:16px; --fs-nav:17px; --fs-toc:15.5px; --fs-s:13.5px; --fs-code:14px;
   --r-pop:10px; --r-row:6px; --r-tag:4px;
   --w-grid:1220px; --w-side:242px;
   --ease:cubic-bezier(.2,.7,.2,1);
@@ -35,7 +35,7 @@ main{min-width:0;padding:40px 24px 0}
 .side{display:flex;flex-direction:column;padding:32px 16px 24px}
 .brand{display:flex;align-items:baseline;gap:10px;margin:0 0 40px;font-family:var(--f-title);font-weight:700;font-size:24px;line-height:1;letter-spacing:.005em}
 .brand .sub{font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.24em;text-transform:uppercase;opacity:.6}
-.nav-h{margin:0 0 8px;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nav-h{margin:0 0 10px;font-family:var(--f-mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .nav+.nav-h{margin-top:28px}
 .theme{margin-top:auto;align-self:flex-start;width:28px;height:28px;padding:5px;border:0;background:none;color:var(--ink);opacity:.35;cursor:pointer;transition:opacity .2s}
 .theme:hover{opacity:1}
