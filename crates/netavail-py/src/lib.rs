@@ -2,12 +2,15 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::OnceLock;
+use std::time::Instant;
 
 use netavail_core::registry::{self, AlgoInfo};
 use netavail_core::types::{NodeId, SetFamily, SetKind};
 use netavail_core::{
     Cache, Error, NoControl, Plan, ProbabilityMap, all_pairs, map_pairs, run_pair_cached,
 };
+use netavail_io::bench::{Entry, Run, fastest, references, verdict};
 use netavail_io::examples;
 use netavail_io::reference::read_sets_with;
 use netavail_io::results::sets_csv;
@@ -152,20 +155,20 @@ fn file(name: &str) -> PyResult<()> {
 /// One probability per node, then, with `links`, one per edge as in the link graph.
 fn scenario(
     topo: &Topology,
-    nodes: NodeProbs,
-    links: Option<LinkProbs>,
+    nodes: &NodeProbs,
+    links: Option<&LinkProbs>,
 ) -> PyResult<ProbabilityMap> {
     let t = &topo.inner;
     let mut probs: Vec<f64> = match nodes {
-        NodeProbs::Uniform(p) => vec![check(p)?; t.nodes().len()],
+        NodeProbs::Uniform(p) => vec![check(*p)?; t.nodes().len()],
         NodeProbs::Named(name) => {
-            file(&name)?;
+            file(name)?;
             t.nodes().iter().map(|n| n.prob).collect()
         }
         NodeProbs::PerNode(map) => {
             let mut probs = vec![None; t.nodes().len()];
             for (name, p) in map {
-                probs[topo.node(&name)? as usize] = Some(check(p)?);
+                probs[topo.node(name)? as usize] = Some(check(*p)?);
             }
             let ids = t.ids();
             let missing: Vec<&str> = (0..probs.len())
@@ -181,9 +184,9 @@ fn scenario(
         }
     };
     match links {
-        Some(LinkProbs::Uniform(p)) => probs.extend(vec![check(p)?; t.edges().len()]),
+        Some(LinkProbs::Uniform(p)) => probs.extend(vec![check(*p)?; t.edges().len()]),
         Some(LinkProbs::Named(name)) => {
-            file(&name)?;
+            file(name)?;
             probs.extend(t.edges().iter().map(|e| e.prob));
         }
         None => {}
@@ -286,7 +289,17 @@ fn sets(
         .collect())
 }
 
-/// Availability of each pair; with `link_prob`, links can fail too.
+/// One scenario per entry of `nodes`.
+fn scenarios(
+    topo: &Topology,
+    nodes: &[NodeProbs],
+    links: Option<&LinkProbs>,
+) -> PyResult<Vec<ProbabilityMap>> {
+    nodes.iter().map(|n| scenario(topo, n, links)).collect()
+}
+
+/// Availability of each pair, one value per entry of `nodes`;
+/// with `link_prob`, links can fail too.
 #[pyfunction]
 #[pyo3(signature = (topology, pairs, nodes, algorithm, cut_algorithm = "decision_tree", link_prob = None, threads = None))]
 #[allow(clippy::too_many_arguments)] // mirrors the Python keyword arguments
@@ -294,12 +307,12 @@ fn availability(
     py: Python<'_>,
     topology: &Topology,
     pairs: Option<Vec<(String, String)>>,
-    nodes: NodeProbs,
+    nodes: Vec<NodeProbs>,
     algorithm: &str,
     cut_algorithm: &str,
     link_prob: Option<LinkProbs>,
     threads: Option<usize>,
-) -> PyResult<Vec<(String, String, f64)>> {
+) -> PyResult<Vec<(String, String, Vec<f64>)>> {
     let avail = registry::find_availability(algorithm)
         .ok_or_else(|| value_error(format!("unknown availability algorithm {algorithm:?}")))?;
     let cuts = match avail.input() {
@@ -321,7 +334,7 @@ fn availability(
         }
         None => topology.inner.graph(),
     };
-    let scenarios = [scenario(topology, nodes, link_prob)?];
+    let scenarios = scenarios(topology, &nodes, link_prob.as_ref())?;
     let fingerprint = g.fingerprint();
     let run = || {
         map_pairs(&pairs, &NoControl, |src, dst| {
@@ -329,13 +342,106 @@ fn availability(
             let result = run_pair_cached(&plan, g, src, dst, &scenarios, &NoControl, &mut cache);
             let a = match result.error {
                 Some(e) => Err(e),
-                None => Ok(result.availability[0]),
+                None => Ok(result.availability),
             };
             ((src, dst), a)
         })
     };
     let results = py.detach(|| with_threads(threads, run))?;
     first_error(topology, results)
+}
+
+fn clock() -> f64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
+}
+
+/// Times `algorithms` on each pair and compares each with the first of its kind.
+/// One dict per algorithm; with `per_pair`, each also has the times of every pair.
+#[pyfunction]
+#[pyo3(name = "bench", signature = (topology, pairs, nodes, algorithms, cut_algorithm = "decision_tree", repeat = 1, threads = Some(1), per_pair = false))]
+#[allow(clippy::too_many_arguments)] // mirrors the Python keyword arguments
+fn bench_algorithms<'py>(
+    py: Python<'py>,
+    topology: &Topology,
+    pairs: Option<Vec<(String, String)>>,
+    nodes: Vec<NodeProbs>,
+    algorithms: Vec<String>,
+    cut_algorithm: &str,
+    repeat: u32,
+    threads: Option<usize>,
+    per_pair: bool,
+) -> PyResult<Vec<Bound<'py, PyDict>>> {
+    let entries = algorithms
+        .iter()
+        .map(|id| Entry::new(id, cut_algorithm).map_err(value_error))
+        .collect::<PyResult<Vec<_>>>()?;
+    let scenarios = scenarios(topology, &nodes, None)?;
+    let pairs = topology.pairs(pairs)?;
+    let g = topology.inner.graph();
+    let run_all = || {
+        entries
+            .iter()
+            .map(|e| fastest(e, g, &pairs, &scenarios, repeat, &clock, &NoControl))
+            .collect::<Option<Vec<Run>>>()
+            .expect("NoControl never cancels")
+    };
+    let runs = py.detach(|| with_threads(threads, run_all))?;
+
+    let ids = topology.inner.ids();
+    let pair_ids = |i: usize| {
+        let (s, d) = pairs[i];
+        (ids[s as usize], ids[d as usize])
+    };
+    let mut out = Vec::new();
+    for ((e, run), reference) in entries.iter().zip(&runs).zip(references(&entries)) {
+        let v = verdict(run, reference.map(|r| &runs[r]));
+        let d = PyDict::new(py);
+        d.set_item("algorithm", e.id)?;
+        d.set_item("kind", e.kind.name())?;
+        d.set_item("cut_algorithm", e.cut_algo)?;
+        d.set_item("pairs", pairs.len())?;
+        d.set_item("total_ms", run.total_ms())?;
+        let s = run.stages();
+        d.set_item("paths_ms", s.paths_ms)?;
+        d.set_item("cuts_ms", s.cuts_ms)?;
+        d.set_item("prepare_ms", s.prepare_ms)?;
+        d.set_item("evaluate_ms", s.evaluate_ms)?;
+        let result = match (v.reference, v.differing.is_empty()) {
+            (true, _) => "reference",
+            (false, true) => "same",
+            (false, false) => "differs",
+        };
+        d.set_item("result", result)?;
+        d.set_item("differing_pairs", v.differing.len())?;
+        d.set_item(
+            "first_difference",
+            v.differing.first().map(|&i| pair_ids(i)),
+        )?;
+        d.set_item("failed_pairs", v.failed)?;
+        if per_pair {
+            let times = run
+                .reports
+                .iter()
+                .enumerate()
+                .map(|(i, r)| {
+                    let (src, dst) = pair_ids(i);
+                    let t = PyDict::new(py);
+                    t.set_item("src", src)?;
+                    t.set_item("dst", dst)?;
+                    t.set_item("paths_ms", r.times.paths_ms)?;
+                    t.set_item("cuts_ms", r.times.cuts_ms)?;
+                    t.set_item("prepare_ms", r.times.prepare_ms)?;
+                    t.set_item("evaluate_ms", r.times.evaluate_ms)?;
+                    t.set_item("error", r.result.error.as_ref().map(|e| e.to_string()))?;
+                    Ok(t)
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            d.set_item("times", times)?;
+        }
+        out.push(d);
+    }
+    Ok(out)
 }
 
 fn set_kind(kind: &str) -> PyResult<SetKind> {
@@ -453,6 +559,7 @@ fn _netavail(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Topology>()?;
     m.add_function(wrap_pyfunction!(sets, m)?)?;
     m.add_function(wrap_pyfunction!(availability, m)?)?;
+    m.add_function(wrap_pyfunction!(bench_algorithms, m)?)?;
     m.add_function(wrap_pyfunction!(read_sets, m)?)?;
     m.add_function(wrap_pyfunction!(write_sets, m)?)?;
     m.add_function(wrap_pyfunction!(topologies, m)?)?;

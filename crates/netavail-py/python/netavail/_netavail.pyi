@@ -1,5 +1,5 @@
 from os import PathLike
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 class AlgorithmInfo(TypedDict):
     kind: Literal["paths", "cuts", "avail"]
@@ -35,12 +35,12 @@ def sets(
 def availability(
     topology: Topology,
     pairs: list[tuple[str, str]] | None,
-    nodes: float | str | dict[str, float],
+    nodes: list[float | str | dict[str, float]],
     algorithm: str,
     cut_algorithm: str = "decision_tree",
     link_prob: float | str | None = None,
     threads: int | None = None,
-) -> list[tuple[str, str, float]]: ...
+) -> list[tuple[str, str, list[float]]]: ...
 def topologies() -> list[str]: ...
 def algorithms() -> list[AlgorithmInfo]: ...
 def read_sets(
@@ -49,3 +49,13 @@ def read_sets(
 def write_sets(
     rows: list[tuple[str, str, list[list[str]]]], kind: Literal["paths", "cuts"]
 ) -> str: ...
+def bench(
+    topology: Topology,
+    pairs: list[tuple[str, str]] | None,
+    nodes: list[float | str | dict[str, float]],
+    algorithms: list[str],
+    cut_algorithm: str = "decision_tree",
+    repeat: int = 1,
+    threads: int | None = 1,
+    per_pair: bool = False,
+) -> list[dict[str, Any]]: ...
