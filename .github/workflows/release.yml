@@ -1,6 +1,7 @@
-# Builds netavail for Linux, macOS and Windows.
+# Builds netavail for Linux, macOS and Windows: the CLI archives and the Python wheels.
 # A pushed tag like v0.1.0 publishes the archives to a GitHub Release; a tag with "-" is a pre-release.
-# Before that, each archive is installed with web/public/install.sh or install.ps1 and run.
+# Before that, each archive is installed with web/public/install.sh or install.ps1 and run,
+# and each wheel is installed with pip and tested.
 # A manual run, or a PR that changes this file or the install scripts, stops before publishing.
 name: Release
 
@@ -8,7 +9,11 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [.github/workflows/release.yml, web/public/install.sh, web/public/install.ps1]
+    paths:
+      - .github/workflows/release.yml
+      - web/public/install.sh
+      - web/public/install.ps1
+      - crates/netavail-py/pyproject.toml
   workflow_dispatch:
 
 permissions:
@@ -113,9 +118,65 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP\bin\netavail.exe" avail Germany_17 0 16
 
+  # One abi3 wheel per platform, for Python 3.10 and later
+  wheels:
+    name: wheel (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          # Linux wheels are built in a manylinux container, so they run on older glibc too
+          manylinux: auto
+          args: --release --locked --manifest-path crates/netavail-py/Cargo.toml --out wheels
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wheel-${{ matrix.target }}
+          path: wheels/*.whl
+
+  # pip picks the wheel for its platform from all of them, then the tests run against it
+  wheel-test:
+    name: wheel test (${{ matrix.os }})
+    needs: wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: wheel-*
+          path: wheels
+          merge-multiple: true
+      # The oldest Python the wheels support
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+      - run: python -m pip install --no-index --find-links wheels netavail
+      - run: python -m pip install networkx pytest
+      - run: python -c "import netavail; print(netavail.evaluate_availability('Germany_17', 0.99, src=0, dst=16))"
+      # From the tests folder, so `import netavail` finds the installed wheel, not the source
+      - run: python -m pytest -q
+        working-directory: crates/netavail-py/tests
+
   release:
     if: github.ref_type == 'tag'
-    needs: install
+    needs: [install, wheel-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -124,6 +185,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # The CLI archives only; wheels go to PyPI
+      - run: rm -f dist/*.whl
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
