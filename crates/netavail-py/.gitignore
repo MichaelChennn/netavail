@@ -1,2 +1,3 @@
 # Built by maturin develop
-/python/netavail/_netavail.*
+/python/netavail/*.so
+/python/netavail/*.pyd
