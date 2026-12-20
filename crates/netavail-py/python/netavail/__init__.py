@@ -3,10 +3,18 @@
 Nodes are given by id or label; results name nodes by id.
 """
 
+from __future__ import annotations
+
 import os
+from typing import Any, Literal, overload
 
 from . import _netavail
 from ._netavail import Topology, algorithms, topologies
+
+# A Topology, a path to a topology JSON file, or a built-in topology name
+Graph = Topology | str | os.PathLike[str]
+# A node id or label; ints are read as ids
+Node = str | int
 
 __all__ = [
     "Topology",
@@ -18,7 +26,7 @@ __all__ = [
 ]
 
 
-def _topology(G):
+def _topology(G: Graph) -> Topology:
     """A Topology from a Topology, a topology JSON path, or a built-in name."""
     if isinstance(G, Topology):
         return G
@@ -28,10 +36,12 @@ def _topology(G):
         if isinstance(G, str) and G.lower() in (t.lower() for t in topologies()):
             return Topology.builtin(G)
         raise FileNotFoundError(f"no file or built-in topology named {str(G)!r}")
-    raise TypeError(f"expected a Topology, a path or a built-in name, got {type(G).__name__}")
+    raise TypeError(
+        f"expected a Topology, a path or a built-in name, got {type(G).__name__}"
+    )
 
 
-def _pairs(src, dst):
+def _pairs(src: Node | None, dst: Node | None) -> list[tuple[str, str]] | None:
     """One pair, or None for every pair."""
     if src is None and dst is None:
         return None
@@ -40,17 +50,23 @@ def _pairs(src, dst):
     return [(str(src), str(dst))]
 
 
-def _one_set_list(G, src, dst, kind, algorithm):
+def _one_set_list(
+    G: Graph, src: Node, dst: Node, kind: Literal["paths", "cuts"], algorithm: str
+) -> list[list[str]]:
     rows = _netavail.sets(_topology(G), _pairs(src, dst), kind, algorithm)
     return rows[0][2]
 
 
-def minimalpaths(G, src, dst, method="dfs"):
+def minimalpaths(
+    G: Graph, src: Node, dst: Node, method: str = "dfs"
+) -> list[list[str]]:
     """Minimal path sets of src -> dst, each a list of node ids."""
     return _one_set_list(G, src, dst, "paths", method)
 
 
-def minimalcuts(G, src, dst, method="decision_tree"):
+def minimalcuts(
+    G: Graph, src: Node, dst: Node, method: str = "decision_tree"
+) -> list[list[str]]:
     """Minimal cut sets of src -> dst, each a list of node ids.
 
     method: a cut algorithm id or old name; netavail.algorithms() lists them.
@@ -58,17 +74,52 @@ def minimalcuts(G, src, dst, method="decision_tree"):
     return _one_set_list(G, src, dst, "cuts", method)
 
 
+@overload
 def evaluate_availability(
-    G,
-    nodes_probabilities,
-    algorithm="path_sdp",
-    src=None,
-    dst=None,
+    G: Graph,
+    nodes_probabilities: float | str | dict[Any, float],
+    algorithm: str = ...,
+    src: None = None,
+    dst: None = None,
     *,
-    cut_algorithm="decision_tree",
-    link_prob=None,
-    threads=None,
-):
+    cut_algorithm: str = ...,
+    link_prob: float | str | None = ...,
+    threads: int | None = ...,
+) -> list[tuple[str, str, float]]: ...
+@overload
+def evaluate_availability(
+    G: Graph,
+    nodes_probabilities: float | str | dict[Any, float],
+    algorithm: str,
+    src: Node,
+    dst: Node,
+    *,
+    cut_algorithm: str = ...,
+    link_prob: float | str | None = ...,
+    threads: int | None = ...,
+) -> tuple[Any, Any, float]: ...
+@overload
+def evaluate_availability(
+    G: Graph,
+    nodes_probabilities: float | str | dict[Any, float],
+    *,
+    src: Node,
+    dst: Node,
+    cut_algorithm: str = ...,
+    link_prob: float | str | None = ...,
+    threads: int | None = ...,
+) -> tuple[Any, Any, float]: ...
+def evaluate_availability(
+    G: Graph,
+    nodes_probabilities: float | str | dict[Any, float],
+    algorithm: str = "path_sdp",
+    src: Node | None = None,
+    dst: Node | None = None,
+    *,
+    cut_algorithm: str = "decision_tree",
+    link_prob: float | str | None = None,
+    threads: int | None = None,
+) -> tuple[Any, Any, float] | list[tuple[str, str, float]]:
     """Availability of one pair, or of every pair.
 
     G: a Topology, a path to a topology JSON file, or a built-in topology name.
@@ -95,7 +146,9 @@ def evaluate_availability(
         nodes_probabilities,
         algorithm,
         cut_algorithm=cut_algorithm,
-        link_prob=float(link_prob) if isinstance(link_prob, (int, float)) else link_prob,
+        link_prob=float(link_prob)
+        if isinstance(link_prob, (int, float))
+        else link_prob,
         threads=threads,
     )
     if pairs is None:

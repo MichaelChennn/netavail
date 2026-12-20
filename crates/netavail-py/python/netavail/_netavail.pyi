@@ -1,0 +1,45 @@
+from os import PathLike
+from typing import Literal, TypedDict
+
+class AlgorithmInfo(TypedDict):
+    kind: Literal["paths", "cuts", "avail"]
+    id: str
+    name: str
+    old_names: list[str]
+    summary: str
+
+class Topology:
+    @staticmethod
+    def from_json(text: str) -> Topology: ...
+    @staticmethod
+    def from_file(path: str | PathLike[str]) -> Topology: ...
+    @staticmethod
+    def builtin(name: str) -> Topology: ...
+    def to_json(self) -> str: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def nodes(self) -> list[str]: ...
+    @property
+    def labels(self) -> list[str]: ...
+    @property
+    def edges(self) -> list[tuple[str, str]]: ...
+
+def sets(
+    topology: Topology,
+    pairs: list[tuple[str, str]] | None,
+    kind: Literal["paths", "cuts"],
+    algorithm: str,
+    threads: int | None = None,
+) -> list[tuple[str, str, list[list[str]]]]: ...
+def availability(
+    topology: Topology,
+    pairs: list[tuple[str, str]] | None,
+    nodes: float | str | dict[str, float],
+    algorithm: str,
+    cut_algorithm: str = "decision_tree",
+    link_prob: float | str | None = None,
+    threads: int | None = None,
+) -> list[tuple[str, str, float]]: ...
+def topologies() -> list[str]: ...
+def algorithms() -> list[AlgorithmInfo]: ...
