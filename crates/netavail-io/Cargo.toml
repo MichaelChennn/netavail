@@ -6,6 +6,10 @@ edition.workspace = true
 license-file.workspace = true
 repository.workspace = true
 
+[features]
+# The 16 example topologies, built in (about 150 KB); off for wasm
+examples = []
+
 [dependencies]
 netavail-core.workspace = true
 serde.workspace = true
