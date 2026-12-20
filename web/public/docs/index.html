@@ -3,314 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CLI reference · netavail docs</title>
-<style>
-:root {
-  --bg: #ffffff;
-  --fg: #1c1c1e;
-  --muted: #6b6b70;
-  --line: #e6e6e9;
-  --code-bg: #f6f6f7;
-  --accent: #2f6f9f;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141416;
-    --fg: #e8e8ea;
-    --muted: #9a9aa0;
-    --line: #2a2a2e;
-    --code-bg: #1d1d20;
-    --accent: #7fb3da;
-  }
-}
-* { box-sizing: border-box; }
-html { scroll-padding-top: 72px; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font: 15px/1.6 var(--sans);
-  -webkit-font-smoothing: antialiased;
-}
-a { color: inherit; text-decoration: none; }
-code, pre { font-family: var(--mono); font-size: 13px; }
-
-/* Top bar */
-.top {
-  position: sticky; top: 0; z-index: 2;
-  display: flex; align-items: center; gap: 24px;
-  height: 56px; padding: 0 24px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-.brand { font-weight: 600; letter-spacing: -0.01em; }
-.brand span { color: var(--muted); font-weight: 400; margin-left: 6px; }
-.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
-.top nav a:hover { color: var(--fg); }
-
-/* Layout */
-.layout { display: flex; max-width: 1080px; margin: 0 auto; }
-.side {
-  position: sticky; top: 56px; align-self: flex-start;
-  width: 220px; flex: none;
-  height: calc(100vh - 56px); overflow-y: auto;
-  padding: 32px 16px 32px 24px;
-  font-size: 14px;
-}
-.side h4 {
-  margin: 0 0 8px; padding-left: 10px;
-  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
-  color: var(--muted);
-}
-.side a {
-  display: block; padding: 4px 10px; border-radius: 6px;
-  font-family: var(--mono); font-size: 13px; color: var(--muted);
-}
-.side a:hover { color: var(--fg); }
-.side a.on { color: var(--accent); background: var(--code-bg); }
-main { flex: 1; min-width: 0; padding: 40px 48px 120px; max-width: 800px; }
-
-/* Content */
-h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
-.lead { margin: 0 0 32px; color: var(--muted); }
-section { padding-top: 40px; margin-top: 40px; border-top: 1px solid var(--line); }
-h2 { margin: 0 0 6px; font: 600 20px/1.3 var(--mono); letter-spacing: -0.01em; }
-h2 a:hover::after { content: " #"; color: var(--muted); }
-section > p { margin: 0 0 20px; color: var(--muted); }
-.label {
-  margin: 20px 0 6px;
-  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
-  color: var(--muted);
-}
-pre {
-  margin: 0; padding: 12px 16px;
-  background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
-  overflow-x: auto; line-height: 1.55;
-  scrollbar-width: thin;
-}
-pre .p { color: var(--muted); user-select: none; }
-pre .err { color: var(--muted); }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-td { padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-td:first-child { width: 1%; padding-right: 28px; white-space: nowrap; }
-td code { color: var(--accent); }
-.def { color: var(--muted); font-size: 13px; }
-
-@media (max-width: 860px) {
-  .layout { display: block; }
-  .side {
-    position: sticky; top: 56px; z-index: 1;
-    width: auto; height: auto; padding: 8px 16px;
-    display: flex; gap: 4px; overflow-x: auto;
-    background: var(--bg); border-bottom: 1px solid var(--line);
-    scrollbar-width: none;
-  }
-  .side h4 { display: none; }
-  .side a { white-space: nowrap; }
-  html { scroll-padding-top: 112px; }
-  main { padding: 28px 16px 80px; }
-  td:first-child { padding-right: 16px; }
-}
-</style>
+<title>Getting started · netavail docs</title>
+<meta name="description" content="Getting started with netavail: availability, cut sets and path sets of a network.">
+<script>
+// The theme before the first paint: the saved choice, else the system's.
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch {}
+  document.documentElement.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+})();
+</script>
+<link rel="stylesheet" href="docs.css">
 </head>
 <body>
+<div class="grid">
 
-<header class="top">
-  <a class="brand" href="./">netavail<span>docs</span></a>
-  <nav>
-    <a href="../">Demo</a>
-    <a href="https://github.com/MichaelChennn/netavail">GitHub</a>
-  </nav>
-</header>
+<aside class="side">
+  <a class="brand" href="./">netavail<span class="sub">docs</span></a>
+  <button class="menu" aria-label="Menu">Menu</button>
+  <p class="nav-h">Docs</p>
+  <ol class="nav">
+      <li><a href="./" aria-current="page">Getting started</a></li>
+      <li><a href="installation/">Installation</a></li>
+      <li><a href="cli/">CLI reference</a></li>
+  </ol>
+  <p class="nav-h">Elsewhere</p>
+  <ol class="nav ext">
+    <li><a href="../">Demo</a></li>
+    <li><a href="https://github.com/MichaelChennn/netavail">GitHub</a></li>
+  </ol>
+  <button class="theme" id="theme" aria-label="Light or dark" title="Light or dark"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+</aside>
 
-<div class="layout">
-  <aside class="side">
-    <h4>CLI</h4>
-    <a href="#paths">paths</a>
-    <a href="#cuts">cuts</a>
-    <a href="#avail">avail</a>
-    <a href="#bench">bench</a>
-    <a href="#algorithms">algorithms</a>
-    <a href="#topologies">topologies</a>
-  </aside>
-
-  <main>
-    <h1>CLI reference</h1>
-    <p class="lead">Two-terminal network availability from minimal path and cut sets.</p>
-
-    <table>
-      <tr><td><code>&lt;TOPOLOGY&gt;</code></td><td>A topology JSON file, or a built-in example name such as <code>Germany_17</code>.</td></tr>
-      <tr><td><code>[SRC] [DST]</code></td><td>Node id or label. Leave both out for every pair.</td></tr>
-    </table>
-
-    <section id="paths">
-      <h2><a href="#paths">netavail paths</a></h2>
-      <p>Minimal path sets: each a set of nodes that connects SRC to DST.</p>
-      <pre>netavail paths [OPTIONS] &lt;TOPOLOGY&gt; [SRC] [DST]</pre>
-      <div class="label">Options</div>
-      <table>
-        <tr><td><code>--algo &lt;ID&gt;</code></td><td>Path set algorithm. <span class="def">Default: dfs</span></td></tr>
-        <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>text</code>, <code>csv</code> (reference format) or <code>json</code>. <span class="def">Default: text, or csv with --out</span></td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result to a file instead of the terminal.</td></tr>
-        <tr><td><code>--threads &lt;N&gt;</code></td><td>Every pair only: pairs computed at once; 0 is one per CPU core. <span class="def">Default: 0</span></td></tr>
-      </table>
-      <div class="label">Example</div>
-      <pre><span class="p">$ </span>netavail paths Germany_17 0 16</pre>
-      <div class="label">Output</div>
-      <pre><span class="err">Germany_17: 1 pair in 24.9 µs</span>
-[0, 13, 1, 5, 9, 16]
-[0, 14, 9, 16]
-[0, 14, 12, 16]
-[0, 2, 12, 16]
-4 path sets</pre>
-    </section>
-
-    <section id="cuts">
-      <h2><a href="#cuts">netavail cuts</a></h2>
-      <p>Minimal cut sets: each a set of nodes whose failure disconnects SRC from DST.</p>
-      <pre>netavail cuts [OPTIONS] &lt;TOPOLOGY&gt; [SRC] [DST]</pre>
-      <div class="label">Options</div>
-      <table>
-        <tr><td><code>--algo &lt;ID&gt;</code></td><td>Cut set algorithm. <span class="def">Default: decision_tree</span></td></tr>
-        <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>text</code>, <code>csv</code> (reference format) or <code>json</code>. <span class="def">Default: text, or csv with --out</span></td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result to a file instead of the terminal.</td></tr>
-        <tr><td><code>--threads &lt;N&gt;</code></td><td>Every pair only: pairs computed at once; 0 is one per CPU core. <span class="def">Default: 0</span></td></tr>
-      </table>
-      <div class="label">Example</div>
-      <pre><span class="p">$ </span>netavail cuts Germany_17 0 16</pre>
-      <div class="label">Output</div>
-      <pre><span class="err">Germany_17: 1 pair in 24.9 µs</span>
-[0]
-[16]
-[9, 12]
-[1, 2, 14]
-[1, 12, 14]
-[2, 5, 14]
-[2, 9, 14]
-[2, 13, 14]
-[5, 12, 14]
-[12, 13, 14]
-10 cut sets</pre>
-    </section>
-
-    <section id="avail">
-      <h2><a href="#avail">netavail avail</a></h2>
-      <p>Availability: the probability that SRC can reach DST.</p>
-      <pre>netavail avail [OPTIONS] &lt;TOPOLOGY&gt; [SRC] [DST]</pre>
-      <div class="label">Options</div>
-      <table>
-        <tr><td><code>--algo &lt;ID&gt;</code></td><td>Availability algorithm. <span class="def">Default: path_sdp</span></td></tr>
-        <tr><td><code>--cut-algo &lt;ID&gt;</code></td><td>Cut set algorithm, used by <code>cut_disjoint</code>. <span class="def">Default: decision_tree</span></td></tr>
-        <tr><td><code>--p &lt;P,...&gt;</code></td><td>Node availability, one result per value; <code>file</code> uses each node's <code>prob</code>. <span class="def">Default: 0.9,0.99,0.999,0.9999</span></td></tr>
-        <tr><td><code>--link-prob &lt;P&gt;</code></td><td>Link availability, or <code>file</code>. Links never fail if left out.</td></tr>
-        <tr><td><code>--save-sets &lt;DIR&gt;</code></td><td>Also save the path and cut sets.</td></tr>
-        <tr><td><code>--sets &lt;DIR&gt;</code></td><td>Read saved sets instead of computing them.</td></tr>
-        <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>text</code>, <code>csv</code> (reference format) or <code>json</code>. <span class="def">Default: text, or csv with --out</span></td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Write the result to a file instead of the terminal.</td></tr>
-        <tr><td><code>--threads &lt;N&gt;</code></td><td>Every pair only: pairs computed at once; 0 is one per CPU core. <span class="def">Default: 0</span></td></tr>
-      </table>
-      <div class="label">Example</div>
-      <pre><span class="p">$ </span>netavail avail Germany_17 0 16</pre>
-      <div class="label">Output</div>
-      <pre><span class="err">Germany_17: 1 pair in 24.9 µs</span>
+<main>
+<article class="page">
+<h1>Getting started</h1>
+<p>netavail tells you how likely that two nodes in a network can still reach each other when nodes and links can fail. It finds the minimal path sets and minimal cut sets between the two nodes, then computes the availability from them.</p>
+<p>Install it first: see <a class="ln" href="installation/">Installation</a>. All examples use <a class="ln" href="https://sndlib.put.poznan.pl/nobel-germany.overview.action"><code>Germany_17</code></a>, a network from <a class="ln" href="https://sndlib.put.poznan.pl/">SNDlib</a> that already in netavail. Nodes are given by their id or label. Each command also prints how long it took on its first line.</p>
+<h2 id="one-pair"><a href="#one-pair">Availability of one pair</a></h2>
+<p>How likely is node 0 to reach node 16?</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16</span>
 p        availability
 0.9      0.7974173790
 0.99     0.9799952847
 0.999    0.9979999950
-0.9999   0.9998000000</pre>
-    </section>
+0.9999   0.9998000000</pre></div>
+<p class="explain">Each row: if every node is up with probability <code>p</code>, node 0 reaches node 16 with this probability. Pick your own values with <code>--p 0.95,0.995</code>.</p>
+<h2 id="cut-sets"><a href="#cut-sets">Cut sets of one pair</a></h2>
+<p>Which groups of nodes cut node 0 off from node 16?</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail cuts Germany_17 0 16</span>
+[0]
+[16]
+[9, 12]
+[1, 2, 14]
+...
+10 cut sets</pre></div>
+<p class="explain">Each line is one minimal cut set: if all nodes in it fail, node 0 can't reach node 16. <code>[0]</code> and <code>[16]</code> are the two end nodes themselves. <code>paths</code> works the same way and lists the minimal path sets.</p>
+<h2 id="every-pair"><a href="#every-pair">Every pair, saved as CSV</a></h2>
+<p>Leave out the two nodes to compute every pair:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 --out availability.csv</span></pre></div>
+<p><code>availability.csv</code> then has one row per pair and one column per <code>p</code>:</p>
+<div class="code"><pre>source,target,0.9 Availability,0.99 Availability,0.999 Availability,0.9999 Availability
+0,1,0.806682969,0.9800951965347906,0.998000995019965,0.9998000099950021
+0,2,0.81,0.9801,0.998001,0.9998000100000001</pre></div>
+<h2 id="formats"><a href="#formats">Text, CSV or JSON</a></h2>
+<p><code>paths</code>, <code>cuts</code> and <code>avail</code> take <code>--format text</code>, <code>csv</code> or <code>json</code>. The result goes to the terminal, or to the file given with <code>--out</code>. Without <code>--format</code>, you get text in the terminal and CSV with <code>--out</code>. JSON looks the same for one pair and for every pair, and keeps the full precision:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16 --p 0.9,0.99 --format json</span>
+{"topology":"Germany_17","kind":"avail","algo":"path_sdp","cut_algo":null,"p":[0.9,0.99],"link_prob":null,"pairs":[{"src":"0","dst":"16","availability":[0.7974173790000001,0.9799952847497309]}]}</pre></div>
+<h2 id="your-own-topology"><a href="#your-own-topology">Your own topology</a></h2>
+<p>Write your network as a JSON file and pass its path instead of a name:</p>
+<div class="code"><pre>{
+  "name": "tiny",
+  "nodes": [
+    { "id": "a", "label": "Berlin", "prob": 0.99 },
+    { "id": "b", "label": "Hamburg" },
+    { "id": "c", "label": "Munich", "prob": 0.95 }
+  ],
+  "edges": [
+    { "source": "a", "target": "b" },
+    { "source": "b", "target": "c", "prob": 0.999 }
+  ]
+}</pre></div>
+<table>
+<thead><tr><th>Field</th><th>Needed</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>name</code></td><td>no</td><td>Name shown in the output.</td></tr>
+<tr><td><code>version</code></td><td>no</td><td>Format version. Only <code>1</code> exists.</td></tr>
+<tr><td><code>nodes[].id</code></td><td>yes</td><td>Unique id of the node, as a string.</td></tr>
+<tr><td><code>nodes[].label</code></td><td>no</td><td>A readable name. You can use it instead of the id.</td></tr>
+<tr><td><code>nodes[].prob</code></td><td>no</td><td>Probability that the node is up. Default 1 (never fails).</td></tr>
+<tr><td><code>nodes[].x</code>, <code>.y</code></td><td>no</td><td>Position for drawing; the demo page uses it.</td></tr>
+<tr><td><code>edges[].source</code></td><td>yes</td><td>Id of one end.</td></tr>
+<tr><td><code>edges[].target</code></td><td>yes</td><td>Id of the other end. Edges have no direction.</td></tr>
+<tr><td><code>edges[].prob</code></td><td>no</td><td>Probability that the link is up. Default 1 (never fails).</td></tr>
+</tbody>
+</table>
+<p>The <code>prob</code> fields are only used when you ask for them. By default every node gets the same p from <code>--p</code>, and links never fail. To use the file's values:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail tiny.json Berlin c --p file --link-prob file</span>
+p        availability
+file     0.9395595000</pre></div>
+<p>Every command and option is in the <a class="ln" href="cli/">CLI reference</a>.</p>
 
-    <section id="bench">
-      <h2><a href="#bench">netavail bench</a></h2>
-      <p>Time algorithms against each other and check that their results agree.</p>
-      <pre>netavail bench [OPTIONS] --algo &lt;ID,...&gt; &lt;TOPOLOGY&gt; [SRC] [DST]</pre>
-      <div class="label">Options</div>
-      <table>
-        <tr><td><code>--algo &lt;ID,...&gt;</code></td><td>Algorithms to time, of any kind. Required.</td></tr>
-        <tr><td><code>--cut-algo &lt;ID&gt;</code></td><td>Cut set algorithm, used by <code>cut_disjoint</code>. <span class="def">Default: decision_tree</span></td></tr>
-        <tr><td><code>--p &lt;P,...&gt;</code></td><td>Node availability for availability algorithms. <span class="def">Default: 0.9,0.99,0.999,0.9999</span></td></tr>
-        <tr><td><code>--repeat &lt;N&gt;</code></td><td>Run each algorithm N times and keep its fastest run. <span class="def">Default: 1</span></td></tr>
-        <tr><td><code>--out &lt;FILE&gt;</code></td><td>Also write the time of every pair and stage as CSV.</td></tr>
-        <tr><td><code>--threads &lt;N&gt;</code></td><td>Pairs computed at once; 0 is one per CPU core. <span class="def">Default: 1</span></td></tr>
-      </table>
-      <div class="label">Example</div>
-      <pre><span class="p">$ </span>netavail bench Germany_17 --algo decision_tree,shannon,path_product --repeat 5</pre>
-      <div class="label">Output</div>
-      <pre>Germany_17: 136 pairs, fastest of 5 runs, 1 thread
+<nav class="pager" aria-label="Previous and next"><span class="none"></span><a class="next" href="installation/"><span class="k">Next →</span><span class="t">Installation</span></a></nav>
+<footer>
+  <p>netavail · MIT License</p>
+  <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"></path></svg></a>
+</footer>
+</article>
+</main>
 
-algo           kind   total ms  paths ms  cuts ms  prepare ms  evaluate ms  result
-decision_tree  cuts       2.02     0.326     1.69           -            -  reference
-shannon        cuts       1.26     0.330    0.931           -            -  same
-path_product   cuts       1.09     0.310    0.777           -            -  same</pre>
-    </section>
 
-    <section id="algorithms">
-      <h2><a href="#algorithms">netavail algorithms</a></h2>
-      <p>List the algorithms you can pass to <code>--algo</code> and <code>--cut-algo</code>.</p>
-      <pre>netavail algorithms</pre>
-      <div class="label">Example</div>
-      <pre><span class="p">$ </span>netavail algorithms</pre>
-      <div class="label">Output</div>
-      <pre>kind   id                 name                ver  old names           summary
-paths  dfs                DFS                   1  minimalpaths        Enumerate chordless paths by depth-first search
-cuts   decision_tree      Decision tree         1  cnf_tree            Split the path CNF on the most common node and multiply out the branches
-cuts   shannon            Shannon expansion     1                      Split the path CNF once on the most common node and multiply out both halves
-cuts   path_product       Path product          1  multiplication      Multiply out the path CNF clause by clause, absorbing supersets
-cuts   combination        Combination           1                      Try node combinations of growing size and keep those that cut every path
-cuts   combination_bits   Combination (bits)    1  combination_matrix  Combination search that drops known supersets up front and ORs path bitsets
-avail  cut_disjoint       Cut disjoint          1  mcs                 Make minimal cut sets disjoint, sum unavailability
-avail  path_disjoint      Path disjoint         1  pathset             Make minimal path sets disjoint, sum availability
-avail  path_sdp           SDP                   1  sdp                 Sum of disjoint products over sorted minimal path sets, with decomposition
-avail  path_sdp_parallel  SDP (parallel)        1                      SDP with the products of each path computed in parallel; from 200 paths up</pre>
-    </section>
-
-    <section id="topologies">
-      <h2><a href="#topologies">netavail topologies</a></h2>
-      <p>List the built-in example topologies and where they come from.</p>
-      <pre>netavail topologies</pre>
-      <div class="label">Example</div>
-      <pre><span class="p">$ </span>netavail topologies</pre>
-      <div class="label">Output</div>
-      <pre>name         nodes  edges  source
-Abilene         11     14  Topology Zoo
-Austria_24      24     50  PhyNWInfo
-dfn-bwin        10     45  SNDlib
-Germany_17      17     26  SNDlib
-Germany_50      50     88  SNDlib
-HiberniaUk      13     13  Topology Zoo
-india35         35     80  PhyNWInfo
-janos-us-ca     39     61  PhyNWInfo
-Nobel_EU        28     41  SNDlib
-Norway          27     51  PhyNWInfo
-pioro40         40     89  PhyNWInfo
-polska          12     18  SNDlib
-Spain           17     28  PhyNWInfo
-Sweden          25     29  PhyNWInfo
-USA_26          26     42  PhyNWInfo
-zib54           54     80  SNDlib
-
-Sources:
-  SNDlib        S. Orlowski et al., "SNDlib 1.0—Survivable Network Design Library", Networks 55(3), 2010
-  Topology Zoo  S. Knight et al., "The Internet Topology Zoo", IEEE JSAC 29(9), 2011
-  PhyNWInfo     S. K. Patri, Physical Network Information, github.com/SaiPatri/PhyNWInfo
-
-Use a name in place of a topology file, e.g. `netavail cuts Germany_17 0 16`.</pre>
-    </section>
-  </main>
 </div>
-
-<script>
-// Highlight the sidebar link of the section in view
-const links = [...document.querySelectorAll(".side a")];
-const seen = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    if (!e.isIntersecting) continue;
-    for (const a of links) a.classList.toggle("on", a.hash === "#" + e.target.id);
-  }
-}, { rootMargin: "-20% 0px -70% 0px" });
-document.querySelectorAll("main section").forEach((s) => seen.observe(s));
-</script>
+<script src="docs.js"></script>
 </body>
 </html>

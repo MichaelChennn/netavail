@@ -113,7 +113,7 @@ netavail avail Germany_17 0 16 --p 0.9,0.99 --format json
 `paths` and `cuts` give each pair a `sets` list of node ids in place of `availability`. A pair
 that failed has an `error` field. Pipe the output through `jq` to read it more easily.
 
-Every command and option is in the [CLI reference](https://michaelchennn.github.io/netavail/docs/).
+Every command and option is in the [CLI reference](https://michaelchennn.github.io/netavail/docs/cli/).
 
 ## Example topologies
 
