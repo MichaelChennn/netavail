@@ -614,6 +614,7 @@ dependencies = [
  "netavail-core",
  "netavail-io",
  "pyo3",
+ "rayon",
 ]
 
 [[package]]
