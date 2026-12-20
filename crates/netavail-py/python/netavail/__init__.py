@@ -1,35 +1,124 @@
 """Path sets, cut sets and availability of network topologies.
 
-Nodes are given by id or label; results name nodes by id.
+A graph G can be a Topology, a path to a topology JSON file, a built-in
+topology name, or an undirected networkx graph. Nodes are given by id or
+label; results name nodes by id, or by the node itself for networkx graphs.
 """
 
 from __future__ import annotations
 
+import json
 import os
-from typing import Any, Literal, overload
+import pickle
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 from . import _netavail
 from ._netavail import Topology, algorithms, topologies
 
-# A Topology, a path to a topology JSON file, or a built-in topology name
-Graph = Topology | str | os.PathLike[str]
-# A node id or label; ints are read as ids
-Node = str | int
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    import networkx as nx
+
+    Graph = Topology | str | os.PathLike[str] | nx.Graph[Any]
+    # A node id or label, or a networkx node
+    Node = Any
+    Path = str | os.PathLike[str]
+    SetRow = tuple[Any, Any, list[list[Any]]]
 
 __all__ = [
     "Topology",
     "algorithms",
     "evaluate_availability",
+    "from_networkx",
     "minimalcuts",
     "minimalpaths",
+    "read_graph",
+    "read_mincutsets",
+    "read_pathsets",
+    "read_topology_json",
+    "save_mincutsets",
+    "save_pathsets",
+    "save_topology_json",
+    "to_networkx",
     "topologies",
 ]
 
 
+# ---- networkx ----
+
+
+def _is_networkx(G: object) -> bool:
+    return hasattr(G, "adj") and hasattr(G, "is_directed")
+
+
+def from_networkx(
+    G: nx.Graph[Any],
+    name: str = "",
+    pos: Mapping[Any, Sequence[float]] | None = None,
+    labels: Mapping[Any, Any] | None = None,
+) -> Topology:
+    """A Topology from an undirected networkx graph.
+
+    Node ids are str(node), in G.nodes order. A node's label comes from labels,
+    then its "label" attribute, then its id; its position from pos, then its
+    "pos" attribute. Node and edge "prob" attributes give availabilities
+    (default 1), used with "file".
+    """
+    if G.is_directed():
+        raise ValueError("netavail needs an undirected graph")
+    seen: dict[str, Any] = {}
+    nodes = []
+    for n, data in G.nodes(data=True):
+        node_id = str(n)
+        if node_id in seen:
+            raise ValueError(
+                f"nodes {seen[node_id]!r} and {n!r} have the same id {node_id!r}"
+            )
+        seen[node_id] = n
+        label = (labels or {}).get(n, data.get("label", node_id))
+        node: dict[str, Any] = {"id": node_id, "label": str(label)}
+        node["prob"] = float(data.get("prob", 1.0))
+        xy = (pos or {}).get(n, data.get("pos"))
+        if xy is not None:
+            node["x"], node["y"] = float(xy[0]), float(xy[1])
+        nodes.append(node)
+    edges = [
+        {"source": str(u), "target": str(v), "prob": float(d.get("prob", 1.0))}
+        for u, v, d in G.edges(data=True)
+    ]
+    text = json.dumps({"version": 1, "name": name, "nodes": nodes, "edges": edges})
+    return Topology.from_json(text)
+
+
+def to_networkx(topology: Topology) -> nx.Graph[str]:
+    """A networkx graph with node ids as nodes.
+
+    Nodes get "label", "prob" and, if known, "pos" attributes; edges get "prob".
+    """
+    import networkx as nx
+
+    data = json.loads(topology.to_json())
+    G: nx.Graph[str] = nx.Graph(name=data["name"])
+    for n in data["nodes"]:
+        attrs = {"label": n["label"], "prob": n["prob"]}
+        if "x" in n and "y" in n:
+            attrs["pos"] = (n["x"], n["y"])
+        G.add_node(n["id"], **attrs)
+    for e in data["edges"]:
+        G.add_edge(e["source"], e["target"], prob=e["prob"])
+    return G
+
+
+# ---- inputs and outputs ----
+
+
 def _topology(G: Graph) -> Topology:
-    """A Topology from a Topology, a topology JSON path, or a built-in name."""
+    """A Topology from any form of G."""
     if isinstance(G, Topology):
         return G
+    if _is_networkx(G):
+        return from_networkx(G)  # type: ignore[arg-type]
     if isinstance(G, (str, os.PathLike)):
         if os.path.exists(G):
             return Topology.from_file(G)
@@ -37,8 +126,17 @@ def _topology(G: Graph) -> Topology:
             return Topology.builtin(G)
         raise FileNotFoundError(f"no file or built-in topology named {str(G)!r}")
     raise TypeError(
-        f"expected a Topology, a path or a built-in name, got {type(G).__name__}"
+        f"expected a Topology, a path, a built-in name or a networkx graph, "
+        f"got {type(G).__name__}"
     )
+
+
+def _node_of(G: Graph) -> Callable[[str], Any]:
+    """Maps result ids back to networkx nodes; ids stay ids otherwise."""
+    if _is_networkx(G):
+        nodes = {str(n): n for n in G.nodes}  # type: ignore[union-attr]
+        return nodes.__getitem__
+    return str
 
 
 def _pairs(src: Node | None, dst: Node | None) -> list[tuple[str, str]] | None:
@@ -50,28 +148,84 @@ def _pairs(src: Node | None, dst: Node | None) -> list[tuple[str, str]] | None:
     return [(str(src), str(dst))]
 
 
-def _one_set_list(
-    G: Graph, src: Node, dst: Node, kind: Literal["paths", "cuts"], algorithm: str
-) -> list[list[str]]:
-    rows = _netavail.sets(_topology(G), _pairs(src, dst), kind, algorithm)
-    return rows[0][2]
+# ---- computing ----
 
 
+def _sets(
+    G: Graph,
+    src: Node | None,
+    dst: Node | None,
+    kind: Literal["paths", "cuts"],
+    algorithm: str,
+    threads: int | None,
+) -> list[list[Any]] | list[SetRow]:
+    pairs = _pairs(src, dst)
+    rows = _netavail.sets(_topology(G), pairs, kind, algorithm, threads)
+    node = _node_of(G)
+    named = [
+        (node(s), node(d), [[node(n) for n in set_] for set_ in sets])
+        for s, d, sets in rows
+    ]
+    if pairs is None:
+        return named
+    return named[0][2]
+
+
+@overload
 def minimalpaths(
-    G: Graph, src: Node, dst: Node, method: str = "dfs"
-) -> list[list[str]]:
-    """Minimal path sets of src -> dst, each a list of node ids."""
-    return _one_set_list(G, src, dst, "paths", method)
+    G: Graph, src: Node, dst: Node, method: str = ...
+) -> list[list[Any]]: ...
+@overload
+def minimalpaths(
+    G: Graph,
+    src: None = None,
+    dst: None = None,
+    method: str = ...,
+    *,
+    threads: int | None = ...,
+) -> list[SetRow]: ...
+def minimalpaths(
+    G: Graph,
+    src: Node | None = None,
+    dst: Node | None = None,
+    method: str = "dfs",
+    *,
+    threads: int | None = None,
+) -> list[list[Any]] | list[SetRow]:
+    """Minimal path sets of src -> dst, each a list of nodes.
+
+    Leave out src and dst for every pair: a list of (src, dst, sets).
+    """
+    return _sets(G, src, dst, "paths", method, threads)
 
 
+@overload
 def minimalcuts(
-    G: Graph, src: Node, dst: Node, method: str = "decision_tree"
-) -> list[list[str]]:
-    """Minimal cut sets of src -> dst, each a list of node ids.
+    G: Graph, src: Node, dst: Node, method: str = ...
+) -> list[list[Any]]: ...
+@overload
+def minimalcuts(
+    G: Graph,
+    src: None = None,
+    dst: None = None,
+    method: str = ...,
+    *,
+    threads: int | None = ...,
+) -> list[SetRow]: ...
+def minimalcuts(
+    G: Graph,
+    src: Node | None = None,
+    dst: Node | None = None,
+    method: str = "decision_tree",
+    *,
+    threads: int | None = None,
+) -> list[list[Any]] | list[SetRow]:
+    """Minimal cut sets of src -> dst, each a list of nodes.
 
     method: a cut algorithm id or old name; netavail.algorithms() lists them.
+    Leave out src and dst for every pair: a list of (src, dst, sets).
     """
-    return _one_set_list(G, src, dst, "cuts", method)
+    return _sets(G, src, dst, "cuts", method, threads)
 
 
 @overload
@@ -85,7 +239,7 @@ def evaluate_availability(
     cut_algorithm: str = ...,
     link_prob: float | str | None = ...,
     threads: int | None = ...,
-) -> list[tuple[str, str, float]]: ...
+) -> list[tuple[Any, Any, float]]: ...
 @overload
 def evaluate_availability(
     G: Graph,
@@ -119,15 +273,15 @@ def evaluate_availability(
     cut_algorithm: str = "decision_tree",
     link_prob: float | str | None = None,
     threads: int | None = None,
-) -> tuple[Any, Any, float] | list[tuple[str, str, float]]:
+) -> tuple[Any, Any, float] | list[tuple[Any, Any, float]]:
     """Availability of one pair, or of every pair.
 
-    G: a Topology, a path to a topology JSON file, or a built-in topology name.
+    G: a Topology, a topology JSON path, a built-in name or a networkx graph.
     nodes_probabilities: the availability of every node: a float in [0, 1],
         "file" for each node's prob in the topology, or a dict of node -> float
         that covers every node.
     algorithm: an availability algorithm id or old name; netavail.algorithms() lists them.
-    src, dst: node ids or labels; leave both out for every pair.
+    src, dst: nodes; leave both out for every pair.
     cut_algorithm: the cut algorithm, for availability algorithms that use cut sets.
     link_prob: if given, links fail too, each up with this probability or "file".
     threads: threads for every-pair runs; by default, one per CPU.
@@ -151,6 +305,86 @@ def evaluate_availability(
         else link_prob,
         threads=threads,
     )
-    if pairs is None:
-        return rows
-    return (src, dst, rows[0][2])
+    if pairs is not None:
+        return (src, dst, rows[0][2])
+    node = _node_of(G)
+    return [(node(s), node(d), a) for s, d, a in rows]
+
+
+# ---- files ----
+
+
+def read_graph(path: Path) -> tuple[Any, Any, Any]:
+    """(graph, positions, labels) from a pickle file.
+
+    Reading a pickle can run code: only open files you trust.
+    """
+    with open(path, "rb") as f:
+        data = pickle.load(f)
+    return data[0], data[1], data[2]
+
+
+def read_topology_json(path: Path) -> Topology:
+    """A topology from netavail's topology JSON."""
+    return Topology.from_file(path)
+
+
+def save_topology_json(path: Path, G: Graph) -> None:
+    """Writes G as netavail's topology JSON."""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(_topology(G).to_json())
+
+
+def _set_file(directory: Path, prefix: str, top: str, file_path: Path | None) -> Path:
+    return (
+        file_path
+        if file_path is not None
+        else os.path.join(directory, f"{prefix}_{top}.csv")
+    )
+
+
+def _read_sets(path: Path, kind: Literal["paths", "cuts"]) -> list[SetRow]:
+    with open(path, encoding="utf-8") as f:
+        return _netavail.read_sets(f.read(), kind)
+
+
+def _save_sets(
+    path: Path, rows: Sequence[SetRow], kind: Literal["paths", "cuts"]
+) -> None:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    named = [
+        (str(s), str(d), [[str(n) for n in set_] for set_ in sets])
+        for s, d, sets in rows
+    ]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(_netavail.write_sets(named, kind))
+
+
+def read_pathsets(
+    directory: Path, top: str, file_path: Path | None = None
+) -> list[SetRow]:
+    """Rows of (src, dst, path sets) from directory/Pathset_<top>.csv, or from file_path.
+
+    Nodes are read as the ids written in the file.
+    """
+    return _read_sets(_set_file(directory, "Pathset", top, file_path), "paths")
+
+
+def read_mincutsets(
+    directory: Path, top: str, file_path: Path | None = None
+) -> list[SetRow]:
+    """Rows of (src, dst, cut sets) from directory/Mincutset_<top>.csv, or from file_path."""
+    return _read_sets(_set_file(directory, "Mincutset", top, file_path), "cuts")
+
+
+def save_pathsets(directory: Path, top: str, pathsets: Sequence[SetRow]) -> None:
+    """Writes rows of (src, dst, path sets) to directory/Pathset_<top>.csv.
+
+    Nodes are written as str(node). `netavail avail --sets` reads the file too.
+    """
+    _save_sets(_set_file(directory, "Pathset", top, None), pathsets, "paths")
+
+
+def save_mincutsets(directory: Path, top: str, mincutsets: Sequence[SetRow]) -> None:
+    """Writes rows of (src, dst, cut sets) to directory/Mincutset_<top>.csv."""
+    _save_sets(_set_file(directory, "Mincutset", top, None), mincutsets, "cuts")
