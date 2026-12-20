@@ -39,10 +39,15 @@
 <article class="page">
 <h1>Installation</h1>
 <p>netavail is one command, <code>netavail</code>, for Linux, macOS and Windows.</p>
-<h2 id="prebuilt"><a href="#prebuilt">Prebuilt downloads</a></h2>
-<p class="note">Coming soon on the Releases page.</p>
+<h2 id="script"><a href="#script">Install script</a></h2>
+<p>On Linux or macOS:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | sh</span></pre></div>
+<p>On Windows, in PowerShell:</p>
+<div class="code"><pre><span class="c"><span class="p">PS&gt; </span>powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"</span></pre></div>
+<p>The script finds the build for your system, checks its checksum and puts <code>netavail</code> in <code>~/.local/bin</code>. On Windows it also adds that folder to your PATH; on Linux and macOS it tells you if the folder is not on your PATH yet.</p>
+<p>You can also download it yourself from the <a class="ln" href="https://github.com/MichaelChennn/netavail/releases/latest">Releases page</a>. The macOS build isn't signed, so macOS may block a file downloaded in the browser. To allow it, run <code>xattr -d com.apple.quarantine netavail</code>.</p>
 <h2 id="cargo"><a href="#cargo">Build with Cargo</a></h2>
-<p>For now, build it with Rust. If you don't have Rust, get it from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
+<p>Or build it with Rust. If you don't have Rust, get it from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
 <div class="code"><pre><span class="c"><span class="p">$ </span>cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked</span></pre></div>
 <p>This puts a <code>netavail</code> command on your PATH.</p>
 <h2 id="check"><a href="#check">Check the install</a></h2>
