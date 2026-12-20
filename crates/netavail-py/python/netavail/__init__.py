@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import pickle
 from typing import TYPE_CHECKING, Any, Literal, overload
 
 from . import _netavail
@@ -25,15 +24,19 @@ if TYPE_CHECKING:
     Node = Any
     Path = str | os.PathLike[str]
     SetRow = tuple[Any, Any, list[list[Any]]]
+    # One p for every node, "file", or a dict of node -> p
+    Probs = float | str | dict[Any, float]
+    # Several of them, one result each
+    ManyProbs = list[Probs] | tuple[Probs, ...]
 
 __all__ = [
     "Topology",
     "algorithms",
+    "bench",
     "evaluate_availability",
     "from_networkx",
     "minimalcuts",
     "minimalpaths",
-    "read_graph",
     "read_mincutsets",
     "read_pathsets",
     "read_topology_json",
@@ -231,7 +234,7 @@ def minimalcuts(
 @overload
 def evaluate_availability(
     G: Graph,
-    nodes_probabilities: float | str | dict[Any, float],
+    nodes_probabilities: Probs,
     algorithm: str = ...,
     src: None = None,
     dst: None = None,
@@ -243,7 +246,7 @@ def evaluate_availability(
 @overload
 def evaluate_availability(
     G: Graph,
-    nodes_probabilities: float | str | dict[Any, float],
+    nodes_probabilities: Probs,
     algorithm: str,
     src: Node,
     dst: Node,
@@ -255,7 +258,7 @@ def evaluate_availability(
 @overload
 def evaluate_availability(
     G: Graph,
-    nodes_probabilities: float | str | dict[Any, float],
+    nodes_probabilities: Probs,
     *,
     src: Node,
     dst: Node,
@@ -263,9 +266,44 @@ def evaluate_availability(
     link_prob: float | str | None = ...,
     threads: int | None = ...,
 ) -> tuple[Any, Any, float]: ...
+@overload
 def evaluate_availability(
     G: Graph,
-    nodes_probabilities: float | str | dict[Any, float],
+    nodes_probabilities: ManyProbs,
+    algorithm: str = ...,
+    src: None = None,
+    dst: None = None,
+    *,
+    cut_algorithm: str = ...,
+    link_prob: float | str | None = ...,
+    threads: int | None = ...,
+) -> list[tuple[Any, Any, list[float]]]: ...
+@overload
+def evaluate_availability(
+    G: Graph,
+    nodes_probabilities: ManyProbs,
+    algorithm: str,
+    src: Node,
+    dst: Node,
+    *,
+    cut_algorithm: str = ...,
+    link_prob: float | str | None = ...,
+    threads: int | None = ...,
+) -> tuple[Any, Any, list[float]]: ...
+@overload
+def evaluate_availability(
+    G: Graph,
+    nodes_probabilities: ManyProbs,
+    *,
+    src: Node,
+    dst: Node,
+    cut_algorithm: str = ...,
+    link_prob: float | str | None = ...,
+    threads: int | None = ...,
+) -> tuple[Any, Any, list[float]]: ...
+def evaluate_availability(
+    G: Graph,
+    nodes_probabilities: Probs | ManyProbs,
     algorithm: str = "path_sdp",
     src: Node | None = None,
     dst: Node | None = None,
@@ -273,13 +311,14 @@ def evaluate_availability(
     cut_algorithm: str = "decision_tree",
     link_prob: float | str | None = None,
     threads: int | None = None,
-) -> tuple[Any, Any, float] | list[tuple[Any, Any, float]]:
+) -> tuple[Any, Any, Any] | list[tuple[Any, Any, Any]]:
     """Availability of one pair, or of every pair.
 
     G: a Topology, a topology JSON path, a built-in name or a networkx graph.
     nodes_probabilities: the availability of every node: a float in [0, 1],
         "file" for each node's prob in the topology, or a dict of node -> float
-        that covers every node.
+        that covers every node. A list or tuple of these gives one availability
+        per entry.
     algorithm: an availability algorithm id or old name; netavail.algorithms() lists them.
     src, dst: nodes; leave both out for every pair.
     cut_algorithm: the cut algorithm, for availability algorithms that use cut sets.
@@ -287,17 +326,15 @@ def evaluate_availability(
     threads: threads for every-pair runs; by default, one per CPU.
 
     Returns (src, dst, availability) for one pair, or a list of them for every
-    pair, with src before dst in node order.
+    pair, with src before dst in node order. With several probabilities,
+    availability is a list in the same order.
     """
     pairs = _pairs(src, dst)
-    if isinstance(nodes_probabilities, dict):
-        nodes_probabilities = {str(k): float(v) for k, v in nodes_probabilities.items()}
-    elif isinstance(nodes_probabilities, (int, float)):
-        nodes_probabilities = float(nodes_probabilities)
+    several = isinstance(nodes_probabilities, (list, tuple))
     rows = _netavail.availability(
         _topology(G),
         pairs,
-        nodes_probabilities,
+        _probs(nodes_probabilities),
         algorithm,
         cut_algorithm=cut_algorithm,
         link_prob=float(link_prob)
@@ -305,23 +342,83 @@ def evaluate_availability(
         else link_prob,
         threads=threads,
     )
+
+    def value(a: list[float]) -> Any:
+        return a if several else a[0]
+
     if pairs is not None:
-        return (src, dst, rows[0][2])
+        return (src, dst, value(rows[0][2]))
     node = _node_of(G)
-    return [(node(s), node(d), a) for s, d, a in rows]
+    return [(node(s), node(d), value(a)) for s, d, a in rows]
+
+
+def _probs(
+    nodes_probabilities: Probs | ManyProbs,
+) -> list[float | str | dict[str, float]]:
+    """A list of node probabilities in the form the extension takes."""
+    if isinstance(nodes_probabilities, (list, tuple)):
+        many: ManyProbs = nodes_probabilities
+    else:
+        many = [nodes_probabilities]
+    if not many:
+        raise ValueError("give at least one probability")
+    out: list[float | str | dict[str, float]] = []
+    for p in many:
+        if isinstance(p, dict):
+            out.append({str(k): float(v) for k, v in p.items()})
+        elif isinstance(p, (int, float)):
+            out.append(float(p))
+        else:
+            out.append(p)
+    return out
+
+
+def bench(
+    G: Graph,
+    algorithms: Sequence[str],
+    nodes_probabilities: Probs | ManyProbs = (0.9, 0.99, 0.999, 0.9999),
+    src: Node | None = None,
+    dst: Node | None = None,
+    *,
+    cut_algorithm: str = "decision_tree",
+    repeat: int = 1,
+    threads: int | None = 1,
+    per_pair: bool = False,
+) -> list[dict[str, Any]]:
+    """Times algorithms of any kind on one pair or every pair, and checks they agree.
+
+    Each algorithm is compared with the first of its kind in `algorithms`.
+    Availability algorithms evaluate every entry of nodes_probabilities.
+    repeat: run each algorithm this many times and keep its fastest run.
+    threads: pairs computed at once; None for one per CPU.
+
+    Returns one dict per algorithm: algorithm, kind ("paths", "cuts" or
+    "avail"), cut_algorithm, pairs, total_ms, paths_ms, cuts_ms, prepare_ms,
+    evaluate_ms (None for stages that did not run), result ("reference",
+    "same" or "differs"), differing_pairs, first_difference and failed_pairs.
+    With per_pair, "times" lists each pair's src, dst, stage times and error.
+    """
+    rows = _netavail.bench(
+        _topology(G),
+        _pairs(src, dst),
+        _probs(nodes_probabilities),
+        list(algorithms),
+        cut_algorithm=cut_algorithm,
+        repeat=repeat,
+        threads=threads,
+        per_pair=per_pair,
+    )
+    node = _node_of(G)
+    for row in rows:
+        if row["first_difference"] is not None:
+            s, d = row["first_difference"]
+            row["first_difference"] = (node(s), node(d))
+        for t in row.get("times", []):
+            t["src"], t["dst"] = node(t["src"]), node(t["dst"])
+    return rows
 
 
 # ---- files ----
-
-
-def read_graph(path: Path) -> tuple[Any, Any, Any]:
-    """(graph, positions, labels) from a pickle file.
-
-    Reading a pickle can run code: only open files you trust.
-    """
-    with open(path, "rb") as f:
-        data = pickle.load(f)
-    return data[0], data[1], data[2]
 
 
 def read_topology_json(path: Path) -> Topology:

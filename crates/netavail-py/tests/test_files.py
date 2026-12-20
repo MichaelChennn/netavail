@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pickle
 from pathlib import Path
 from typing import Any
 
@@ -78,17 +77,6 @@ def test_directed_graphs_are_refused() -> None:
 def test_nodes_that_print_the_same_are_refused() -> None:
     with pytest.raises(ValueError, match="same id"):
         netavail.from_networkx(nx.Graph([(1, "1")]))
-
-
-def test_read_graph_from_pickle(tmp_path: Path) -> None:
-    G = germany_17()
-    path = tmp_path / "Pickle_Germany_17.pickle"
-    with open(path, "wb") as f:
-        pickle.dump((G, {0: (0, 0)}, {0: "Berlin"}), f)
-    G2, pos, labels = netavail.read_graph(path)
-    assert nx.utils.graphs_equal(G, G2)
-    assert pos == {0: (0, 0)}
-    assert labels == {0: "Berlin"}
 
 
 def test_topology_json_round_trip(tmp_path: Path) -> None:
