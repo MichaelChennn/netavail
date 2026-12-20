@@ -13,11 +13,14 @@ classifiers = [
 # Taken from Cargo.toml
 dynamic = ["version"]
 
+[project.optional-dependencies]
+networkx = ["networkx>=3"]
+
 [project.urls]
 Repository = "https://github.com/MichaelChennn/netavail"
 
 [dependency-groups]
-dev = ["maturin>=1.16,<2", "mypy>=1.15", "pytest>=8", "ruff>=0.11"]
+dev = ["maturin>=1.16,<2", "mypy>=1.15", "networkx>=3", "pytest>=8", "ruff>=0.11", "types-networkx"]
 
 [tool.maturin]
 python-source = "python"
