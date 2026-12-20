@@ -54,6 +54,20 @@ jobs:
       - run: cargo clippy -p netavail-wasm --all-targets --target wasm32-unknown-unknown -- -D warnings
       - run: wasm-pack test --node crates/netavail-wasm
 
+  python:
+    name: Python package build and pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/netavail-py
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --group dev --no-install-project
+      - run: uv run --no-sync maturin develop
+      - run: uv run --no-sync pytest
+
   # Unit tests of the page's TS logic; they need no wasm build
   web:
     name: web unit tests
