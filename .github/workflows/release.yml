@@ -88,7 +88,7 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
-      NETAVAIL_DOWNLOAD_URL: http://localhost:8000
+      NETAVAIL_DOWNLOAD_URL: http://127.0.0.1:8000
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -98,15 +98,15 @@ jobs:
       - if: runner.os != 'Windows'
         shell: bash
         run: |
-          python3 -m http.server 8000 --directory dist > /dev/null 2>&1 &
-          sleep 2
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory dist > /dev/null 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null "$NETAVAIL_DOWNLOAD_URL/"
           NETAVAIL_INSTALL_DIR="$RUNNER_TEMP/bin" sh < web/public/install.sh
           "$RUNNER_TEMP/bin/netavail" avail Germany_17 0 16
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Start-Process python -ArgumentList '-m', 'http.server', '8000', '--directory', 'dist' -WindowStyle Hidden
-          Start-Sleep 3
+          Start-Process python -ArgumentList '-m', 'http.server', '8000', '--bind', '127.0.0.1', '--directory', 'dist' -WindowStyle Hidden
+          curl.exe -fsS --retry 30 --retry-delay 1 --retry-all-errors -o NUL "$env:NETAVAIL_DOWNLOAD_URL/"
           $env:NETAVAIL_INSTALL_DIR = "$env:RUNNER_TEMP\bin"
           # Windows PowerShell 5.1, the one users have
           powershell -ExecutionPolicy ByPass -c "Get-Content -Raw web/public/install.ps1 | iex"
