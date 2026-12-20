@@ -2,6 +2,8 @@
 //!
 //! Takes text, not paths, so it also works in the browser.
 
+#[cfg(feature = "examples")]
+pub mod examples;
 pub mod reference;
 pub mod results;
 pub mod topology;

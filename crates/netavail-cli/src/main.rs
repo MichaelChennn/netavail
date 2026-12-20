@@ -269,7 +269,7 @@ fn text_table(rows: &[Vec<String>], right: &[usize]) -> String {
 fn read_topology(path: &Path) -> Result<Topology> {
     if !path.exists() {
         let name = path.to_string_lossy();
-        return examples::find(&name)
+        return netavail_io::examples::find(&name)
             .map(|e| e.topology())
             .with_context(|| {
                 format!(
