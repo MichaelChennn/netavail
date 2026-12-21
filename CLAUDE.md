@@ -3,10 +3,11 @@
 ## Releases
 
 A pushed `v*` tag is the whole release: `.github/workflows/release.yml` builds five targets, installs each with the install scripts on five runners, then publishes the GitHub Release with generated notes.
-The same workflow builds an abi3 Python wheel per platform and tests each with pip and pytest on Python 3.10; a failing wheel blocks the release, and wheels are not attached to it.
+The same workflow builds an abi3 Python wheel per platform and tests each with pip and pytest on Python 3.10; a failing wheel blocks the release.
+Wheels are not attached to the Release: after it, the `pypi` job uploads them to PyPI, or to TestPyPI for a tag with `-`, by trusted publishing (environments `pypi` and `testpypi`, no token).
 No step on the Releases page is manual.
 
-- A tag push publishes a public Release, so tag only on the user's own words.
+- A tag push publishes a public Release and a PyPI version, which can never be replaced or reused, so tag only on the user's own words.
 - To cut a new version, first bump `version` in the root `Cargo.toml` (it also changes `Cargo.lock`) and the `netavail --version` output in `web/public/docs/installation/index.html`, merge that to main, then tag main.
   The workflow fails when the tag is not `v<Cargo.toml version>` or `v<version>-<suffix>`.
 - A tag with `-` (e.g. `v0.2.0-rc.1`) becomes a pre-release, which `releases/latest` skips, so the one-line install keeps serving the last full release.

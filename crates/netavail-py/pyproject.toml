@@ -5,6 +5,7 @@ build-backend = "maturin"
 [project]
 name = "netavail"
 description = "Path sets, cut sets and availability of network topologies"
+readme = "README.md"
 requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -17,6 +18,7 @@ dynamic = ["version"]
 networkx = ["networkx>=3"]
 
 [project.urls]
+Documentation = "https://michaelchennn.github.io/netavail/docs/"
 Repository = "https://github.com/MichaelChennn/netavail"
 
 [dependency-groups]
