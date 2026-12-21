@@ -2,6 +2,7 @@
 # A pushed tag like v0.1.0 publishes the archives to a GitHub Release; a tag with "-" is a pre-release.
 # Before that, each archive is installed with web/public/install.sh or install.ps1 and run,
 # and each wheel is installed with pip and tested.
+# After the Release, the wheels go to PyPI, or to TestPyPI for a pre-release.
 # A manual run, or a PR that changes this file or the install scripts, stops before publishing.
 name: Release
 
@@ -133,6 +134,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
+      # A version can be uploaded only once, so v0.2.0-rc.1 and -rc.2 need their own
+      - name: Give a pre-release wheel the tag's version
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-')
+        shell: bash
+        run: |
+          perl -pi -e 's/^version = ".*"/version = "$ENV{GITHUB_REF_NAME}"/; s/^version = "v/version = "/' Cargo.toml
+          cargo update --workspace
       - uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
@@ -195,3 +203,22 @@ jobs:
           [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" --generate-notes --verify-tag "${flags[@]}"
+
+  # Trusted publishing: PyPI knows this workflow and environment, so there is no token
+  pypi:
+    if: github.ref_type == 'tag'
+    needs: release
+    runs-on: ubuntu-latest
+    environment: ${{ contains(github.ref_name, '-') && 'testpypi' || 'pypi' }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: wheel-*
+          path: wheels
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: wheels
+          repository-url: ${{ contains(github.ref_name, '-') && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
