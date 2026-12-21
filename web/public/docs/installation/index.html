@@ -26,6 +26,7 @@
       <li><a href="../">Getting started</a></li>
       <li><a href="../installation/" aria-current="page">Installation</a></li>
       <li><a href="../cli/">CLI reference</a></li>
+      <li><a href="../python/">Python package</a></li>
   </ol>
   <p class="nav-h">Elsewhere</p>
   <ol class="nav ext">
@@ -38,7 +39,7 @@
 <main>
 <article class="page">
 <h1>Installation</h1>
-<p>netavail is one command, <code>netavail</code>, for Linux, macOS and Windows.</p>
+<p>netavail is one command, <code>netavail</code>, for Linux, macOS and Windows. There is also a <a class="ln" href="#python">Python package</a>.</p>
 <h2 id="script"><a href="#script">Install script</a></h2>
 <p>On Linux or macOS:</p>
 <div class="code"><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | sh</span></pre></div>
@@ -50,6 +51,10 @@
 <p>Or build it with Rust. If you don't have Rust, get it from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
 <div class="code"><pre><span class="c"><span class="p">$ </span>cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked</span></pre></div>
 <p>This puts a <code>netavail</code> command on your PATH.</p>
+<h2 id="python"><a href="#python">Python package</a></h2>
+<p>To use netavail from Python 3.10 or later, install it with pip. This does not install the <code>netavail</code> command.</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>pip install netavail</span></pre></div>
+<p>See <a class="ln" href="../python/">Python package</a> for how to use it.</p>
 <h2 id="check"><a href="#check">Check the install</a></h2>
 <div class="code"><pre><span class="c"><span class="p">$ </span>netavail --version</span>
 netavail 0.2.0</pre></div>
