@@ -24,7 +24,7 @@ netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
 netavail.minimalpaths("Germany_17", 0, 16)
 # [['0', '13', '1', '5', '9', '16'], ['0', '14', '9', '16'], ...]
 
-netavail.minimalcuts("Germany_17", 0, 16)   # the same for cut sets
+netavail.minimalcuts("Germany_17", 0, 16)  # the same for cut sets
 ```
 
 Leave out `src` and `dst` for every pair. With a networkx graph, results use its own nodes:
