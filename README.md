@@ -241,11 +241,30 @@ How to read it:
 - `result`: the first algorithm of each kind is the `reference`; the others say `same` if
   they gave the same answer for every pair, or which pairs differ.
 
+## Python
+
+The Python package runs the same Rust code. It needs Python 3.10 or later:
+
+```sh
+pip install netavail
+```
+
+```python
+import netavail
+
+netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
+# (0, 16, 0.9799952847497309)
+netavail.minimalcuts("Germany_17", 0, 16)
+```
+
+It also takes networkx graphs (`pip install "netavail[networkx]"`). See the
+[Python docs](https://michaelchennn.github.io/netavail/docs/python/).
+
 ## For developers
 
 The code is a Rust workspace: the algorithms are in `crates/netavail-core`, file formats in
-`crates/netavail-io`, the command line in `crates/netavail-cli`, and the browser build in
-`crates/netavail-wasm`.
+`crates/netavail-io`, the command line in `crates/netavail-cli`, the browser build in
+`crates/netavail-wasm`, and the Python package in `crates/netavail-py`.
 
 ```sh
 cargo build --release                 # build everything
