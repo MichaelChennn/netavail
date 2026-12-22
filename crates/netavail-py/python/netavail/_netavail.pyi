@@ -41,6 +41,15 @@ def availability(
     link_prob: float | str | None = None,
     threads: int | None = None,
 ) -> list[tuple[str, str, list[float]]]: ...
+def expression(
+    topology: Topology,
+    src: str,
+    dst: str,
+    algorithm: str,
+    nodes: float | str | dict[str, float],
+    cut_algorithm: str = "decision_tree",
+    max_terms: int | None = None,
+) -> str: ...
 def topologies() -> list[str]: ...
 def algorithms() -> list[AlgorithmInfo]: ...
 def read_sets(
