@@ -97,7 +97,6 @@
 <h3 id="paths-examples"><a href="#paths-examples">Examples</a></h3>
 <p>The path sets of one pair:</p>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16</span>
-<span class="e">Germany_17: 1 pair in 58.3 µs</span>
 [0, 13, 1, 5, 9, 16]
 [0, 14, 9, 16]
 [0, 14, 12, 16]
@@ -138,7 +137,6 @@
 <h3 id="cuts-examples"><a href="#cuts-examples">Examples</a></h3>
 <p>The cut sets of one pair. <code>[0]</code> and <code>[16]</code> are the two end nodes themselves:</p>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail cuts Germany_17 0 16</span>
-<span class="e">Germany_17: 1 pair in 24.9 µs</span>
 [0]
 [16]
 [9, 12]
@@ -192,13 +190,11 @@
 <h3 id="avail-examples"><a href="#avail-examples">Examples</a></h3>
 <p>One pair, with your own values of <code>p</code>:</p>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16 --p 0.95,0.995</span>
-<span class="e">Germany_17: 1 pair in 91.8 µs</span>
 p        availability
 0.95     0.8995404480
 0.995    0.9899993930</pre></div>
 <p>Every pair:</p>
 <div class="code" data-run data-keep="4,..."><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17</span>
-<span class="e">Germany_17: 136 pairs in 2.18 ms</span>
 pair      0.9           0.99          0.999         0.9999
 0 -&gt; 1    0.8066829690  0.9800951965  0.9980009950  0.9998000100
 0 -&gt; 2    0.8100000000  0.9801000000  0.9980010000  0.9998000100

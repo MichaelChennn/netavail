@@ -85,7 +85,6 @@ h2 a:hover::after,h3 a:hover::after{content:" #";color:var(--muted);font-weight:
 pre{margin:0;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pop);overflow-x:auto;font-size:var(--fs-code);line-height:1.6;color:var(--ink-2);scrollbar-width:thin;scrollbar-color:var(--chip) transparent}
 pre .c{color:var(--ink);font-weight:500}
 pre .p{color:var(--muted);user-select:none;font-weight:400}
-pre .e{color:var(--muted)}
 /* what a block shows, said right under it: italic, a shade lighter */
 .page p.explain{font-style:italic;color:var(--ink-2)}
 .page p.explain code{font-style:normal}
