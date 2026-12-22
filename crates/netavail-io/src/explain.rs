@@ -14,6 +14,9 @@ use crate::results::significant;
 /// Lines of the formula break after this many characters, between two factors.
 const WIDTH: usize = 96;
 
+/// Fills its whole cell, so a bar has no gaps in any font; `_` leaves some.
+const BAR: char = '▁';
+
 /// Shows at most `count` sets and terms; `see_all` tells the reader how to get the rest.
 #[derive(Clone, Copy)]
 pub struct Limit<'a> {
@@ -130,7 +133,7 @@ impl Barred {
     }
 
     fn bar(mut self, text: &str) -> Barred {
-        self.push(text, '_');
+        self.push(text, BAR);
         self
     }
 
@@ -140,12 +143,12 @@ impl Barred {
     }
 
     fn width(&self) -> usize {
-        self.bars.len()
+        self.bars.chars().count()
     }
 
     /// One line, or two if there is a bar.
     fn write(&self, out: &mut String) {
-        if self.bars.contains('_') {
+        if self.bars.contains(BAR) {
             writeln!(out, "{}", self.bars.trim_end()).unwrap();
         }
         writeln!(out, "{}", self.text.trim_end()).unwrap();
@@ -556,22 +559,22 @@ Availability A of 0 -> 5 in T, computed by path_sdp
    Add up the terms below. No two of them can be true at once.
 
    xᵢ = node i is up
-   __
+   ▁▁
    xᵢ = node i is down
-   _____
+   ▁▁▁▁▁
    x₁·x₃ = node 1 is down, or node 3 is down, or both
 
    A = x₀·x₁·x₃·x₅
-                   _____
+                   ▁▁▁▁▁
      + x₀·x₂·x₄·x₅·x₁·x₃
 
    How the terms are made:
    Go through the paths from short to long. Each new path P is up, and every
    earlier path Q is not. Q\\P are the nodes of Q that are not in P:
-        ____ ____
+        ▁▁▁▁ ▁▁▁▁
       P·Q₁\\P·Q₂\\P·...
    Two bars that share the nodes S are split into two terms:
-      ___ ___   _     _ _
+      ▁▁▁ ▁▁▁   ▁     ▁ ▁
       S·a·S·b = S + S·a·b
 
 3. Node availability
@@ -706,6 +709,6 @@ Availability A of 0 -> 5 in T, computed by path_sdp
             panic!("{out}")
         };
         assert_eq!(bar.chars().count(), text.chars().count());
-        assert!(bar.ends_with("_____"));
+        assert!(bar.ends_with("▁▁▁▁▁"));
     }
 }
