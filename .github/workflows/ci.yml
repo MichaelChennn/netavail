@@ -31,6 +31,17 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  # The example output on the docs pages must match a real run of the CLI
+  docs:
+    name: docs output up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+      - run: python3 -m unittest discover -s tools -p 'test_*.py'
+      - run: cargo build -p netavail-cli
+      - run: python3 tools/docs_output.py --check
+
   # The CLI turns on core's `parallel`, so the workspace run above tests the parallel build;
   # this tests the serial build that wasm uses
   serial:

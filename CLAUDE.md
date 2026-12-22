@@ -8,7 +8,7 @@ Wheels are not attached to the Release: after it, the `pypi` job uploads them to
 No step on the Releases page is manual.
 
 - A tag push publishes a public Release and a PyPI version, which can never be replaced or reused, so tag only on the user's own words.
-- To cut a new version, first bump `version` in the root `Cargo.toml` (it also changes `Cargo.lock`) and the `netavail --version` output in `web/public/docs/installation/index.html`, merge that to main, then tag main.
+- To cut a new version, first bump `version` in the root `Cargo.toml` (it also changes `Cargo.lock`) then run `python3 tools/docs_output.py` to refresh the docs output, `netavail --version` included (CI fails until you do), merge that to main, then tag main.
   The workflow fails when the tag is not `v<Cargo.toml version>` or `v<version>-<suffix>`.
 - A tag with `-` (e.g. `v0.2.0-rc.1`) becomes a pre-release, which `releases/latest` skips, so the one-line install keeps serving the last full release.
 - `web/public/install.sh` and `install.ps1` are served from GitHub Pages and download `releases/latest/download/netavail-<target>.tar.gz` (`.zip` on Windows).
