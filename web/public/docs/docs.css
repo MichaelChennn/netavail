@@ -3,9 +3,9 @@
 @import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/source-serif-4@5/index.css");
 @import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css");
 @import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css");
-/* The package above has no subscript digits and no ▁, which draw the formulas of `netavail expr` */
+/* The package above has no subscript digits; without them the bars in `expr` output shift */
 @font-face{
-  font-family:"JetBrains Mono Variable"; font-weight:100 800; unicode-range:U+2080-2089,U+2581;
+  font-family:"JetBrains Mono Variable"; font-weight:100 800; unicode-range:U+2080-2089;
   src:url("https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@2.304/fonts/webfonts/JetBrainsMono-Regular.woff2") format("woff2");
 }
 
@@ -93,6 +93,8 @@ h2 a:hover::after,h3 a:hover::after{content:" #";color:var(--muted);font-weight:
 .code{position:relative;margin:0 0 18px}
 pre{margin:0;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pop);overflow-x:auto;font-size:var(--fs-code);line-height:1.6;color:var(--ink-2);scrollbar-width:thin;scrollbar-color:var(--chip) transparent}
 pre .c{color:var(--ink);font-weight:500}
+/* Bars of `netavail expr`: one line in place of the underscores, whose glyphs leave gaps */
+pre .bar{color:transparent;border-bottom:1px solid var(--ink-2)}
 pre .p{color:var(--muted);user-select:none;font-weight:400}
 /* what a block shows, said right under it: italic, a shade lighter */
 .page p.explain{font-style:italic;color:var(--ink-2)}
