@@ -51,7 +51,8 @@ netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
 netavail.minimalpaths("Germany_17", 0, 16)
 # [['0', '13', '1', '5', '9', '16'], ['0', '14', '9', '16'], ...]
 
-netavail.minimalcuts("Germany_17", 0, 16)</pre></div>
+netavail.minimalcuts("Germany_17", 0, 16)
+# [['0'], ['16'], ['9', '12'], ['1', '2', '14'], ...]</pre></div>
 <p>The first argument is a built-in network, the path of a <a class="ln" href="../#your-own-topology">topology JSON file</a>, a <code>Topology</code> or a networkx graph. Nodes are given by id or label, and results name them by id.</p>
 <h2 id="every-pair"><a href="#every-pair">Every pair</a></h2>
 <p>Leave out <code>src</code> and <code>dst</code>. <code>threads</code> sets how many pairs run at once; by default, one per CPU.</p>
