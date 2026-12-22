@@ -43,6 +43,7 @@ __all__ = [
     "save_mincutsets",
     "save_pathsets",
     "save_topology_json",
+    "to_boolean_expression",
     "to_networkx",
     "topologies",
 ]
@@ -350,6 +351,35 @@ def evaluate_availability(
         return (src, dst, value(rows[0][2]))
     node = _node_of(G)
     return [(node(s), node(d), value(a)) for s, d, a in rows]
+
+
+def to_boolean_expression(
+    G: Graph,
+    src: Node,
+    dst: Node,
+    algorithm: str = "path_sdp",
+    nodes_probabilities: Probs = 0.9,
+    *,
+    cut_algorithm: str = "decision_tree",
+    max_terms: int | None = 20,
+) -> str:
+    """How the availability of src -> dst is computed, as text to print.
+
+    It lists the path or cut sets, the formula the algorithm makes from them,
+    the node probabilities, and the formula with the numbers put in.
+
+    nodes_probabilities: one entry as in evaluate_availability.
+    max_terms: show at most this many sets and terms; None for all.
+    """
+    return _netavail.expression(
+        _topology(G),
+        str(src),
+        str(dst),
+        algorithm,
+        _probs(nodes_probabilities)[0],
+        cut_algorithm=cut_algorithm,
+        max_terms=max_terms,
+    )
 
 
 def _probs(

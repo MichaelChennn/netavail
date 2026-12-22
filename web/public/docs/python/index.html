@@ -68,6 +68,9 @@ netavail.evaluate_availability(
     "Germany_17", 0.99, src=0, dst=16, link_prob=0.999
 )
 # (0, 16, 0.9799834050519782)</pre></div>
+<h2 id="expression"><a href="#expression">The formula behind a result</a></h2>
+<p><code>to_boolean_expression</code> returns the text that <a class="ln" href="../cli/#netavail-expr"><code>netavail expr</code></a> prints: the sets, the formula and the numbers behind one pair's availability. It shows the first 20 sets and terms; <code>max_terms=None</code> shows all.</p>
+<div class="code"><pre>print(netavail.to_boolean_expression("Germany_17", 0, 16, "path_sdp", 0.99))</pre></div>
 <h2 id="networkx"><a href="#networkx">networkx graphs</a></h2>
 <p>Pass an undirected networkx graph as it is. Results use its own nodes, and <code>"file"</code> reads the <code>prob</code> attributes of its nodes and edges.</p>
 <div class="code"><pre>import networkx as nx
@@ -95,6 +98,7 @@ netavail.read_pathsets("sets", "Germany_17")</pre></div>
 <tr><td>Path sets</td><td><code>netavail paths</code></td><td><code>minimalpaths(G, src, dst)</code></td></tr>
 <tr><td>Cut sets</td><td><code>netavail cuts</code></td><td><code>minimalcuts(G, src, dst)</code></td></tr>
 <tr><td>Availability</td><td><code>netavail avail</code></td><td><code>evaluate_availability(G, p, algorithm, src, dst)</code></td></tr>
+<tr><td>Formula behind an availability</td><td><code>netavail expr</code></td><td><code>to_boolean_expression(G, src, dst, algorithm, p)</code></td></tr>
 <tr><td>Compare algorithms</td><td><code>netavail bench</code></td><td><code>bench(G, algorithms)</code></td></tr>
 <tr><td>List algorithms</td><td><code>netavail algorithms</code></td><td><code>algorithms()</code></td></tr>
 <tr><td>List built-in networks</td><td><code>netavail topologies</code></td><td><code>topologies()</code></td></tr>

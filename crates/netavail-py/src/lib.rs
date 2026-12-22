@@ -12,6 +12,7 @@ use netavail_core::{
 };
 use netavail_io::bench::{Entry, Run, fastest, references, verdict};
 use netavail_io::examples;
+use netavail_io::explain::{Limit, explain};
 use netavail_io::reference::read_sets_with;
 use netavail_io::results::sets_csv;
 use pyo3::exceptions::PyValueError;
@@ -351,6 +352,34 @@ fn availability(
     first_error(topology, results)
 }
 
+/// How one pair's availability is computed, as text; see `netavail_io::explain`.
+#[pyfunction]
+#[pyo3(signature = (topology, src, dst, algorithm, nodes, cut_algorithm = "decision_tree", max_terms = None))]
+#[allow(clippy::too_many_arguments)] // mirrors the Python keyword arguments
+fn expression(
+    py: Python<'_>,
+    topology: &Topology,
+    src: String,
+    dst: String,
+    algorithm: &str,
+    nodes: NodeProbs,
+    cut_algorithm: &str,
+    max_terms: Option<usize>,
+) -> PyResult<String> {
+    let avail = registry::find_availability(algorithm)
+        .ok_or_else(|| value_error(format!("unknown availability algorithm {algorithm:?}")))?;
+    let cuts = registry::find_cut(cut_algorithm)
+        .ok_or_else(|| value_error(format!("unknown cut algorithm {cut_algorithm:?}")))?;
+    let pair = topology.pairs(Some(vec![(src, dst)]))?[0];
+    let p = scenario(topology, &nodes, None)?;
+    let limit = max_terms.map(|count| Limit {
+        count,
+        see_all: "pass max_terms=None",
+    });
+    py.detach(|| explain(&topology.inner, pair, avail, cuts, &p, limit, &NoControl))
+        .map_err(value_error)
+}
+
 fn clock() -> f64 {
     static START: OnceLock<Instant> = OnceLock::new();
     START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
@@ -559,6 +588,7 @@ fn _netavail(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Topology>()?;
     m.add_function(wrap_pyfunction!(sets, m)?)?;
     m.add_function(wrap_pyfunction!(availability, m)?)?;
+    m.add_function(wrap_pyfunction!(expression, m)?)?;
     m.add_function(wrap_pyfunction!(bench_algorithms, m)?)?;
     m.add_function(wrap_pyfunction!(read_sets, m)?)?;
     m.add_function(wrap_pyfunction!(write_sets, m)?)?;
