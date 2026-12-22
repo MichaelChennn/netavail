@@ -60,7 +60,7 @@ netavail.minimalcuts("Germany_17", 0, 16)
 len(rows)   # 136
 rows[-1]    # ('15', '16', 0.9795170021855708)</pre></div>
 <h2 id="probabilities"><a href="#probabilities">Probabilities</a></h2>
-<p>The second argument is the probability that a node is up: one number for every node, a dict with every node, or <code>"file"</code> for the <code>prob</code> values in the topology. A list of these gives one result for each. With <code>link_prob</code>, links can fail too.</p>
+<p>The second argument is the probability that a node is up: one number for every node, a dict with a value for every node, or <code>"file"</code> for the <code>prob</code> values in the topology. A list of these gives one result for each. With <code>link_prob</code>, links can fail too.</p>
 <div class="code"><pre>netavail.evaluate_availability("Germany_17", [0.9, 0.99], src=0, dst=16)
 # (0, 16, [0.7974173790000001, 0.9799952847497309])
 
@@ -83,7 +83,7 @@ netavail.evaluate_availability(G, probs, src=0, dst=2)
 for row in netavail.bench("Germany_17", algorithms, repeat=5):
     print(row["algorithm"], row["total_ms"], row["result"])</pre></div>
 <h2 id="sets"><a href="#sets">Save and load sets</a></h2>
-<p>The files are the ones <code>netavail avail --sets</code> reads.</p>
+<p>These are the same files that <code>netavail avail --sets</code> reads.</p>
 <div class="code"><pre>rows = netavail.minimalpaths("Germany_17")
 # Writes sets/Pathset_Germany_17.csv
 netavail.save_pathsets("sets", "Germany_17", rows)
@@ -102,7 +102,7 @@ netavail.read_pathsets("sets", "Germany_17")</pre></div>
 <tr><td>Load sets</td><td><code>avail --sets</code></td><td><code>read_pathsets, read_mincutsets</code></td></tr>
 </tbody>
 </table>
-<p>Each function has its full description in <code>help(netavail.evaluate_availability)</code> and the like.</p>
+<p>For the full details of a function, run <code>help()</code> on it, e.g. <code>help(netavail.evaluate_availability)</code>.</p>
 
 <nav class="pager" aria-label="Previous and next"><a class="prev" href="../cli/"><span class="k">← Previous</span><span class="t">CLI reference</span></a><span class="none"></span></nav>
 <footer>
