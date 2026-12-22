@@ -40,6 +40,9 @@ pub fn underlined(text: &str) -> String {
     out
 }
 
+/// Between two parts of the text. One blank line would look like the line of a bar.
+const GAP: &str = "\n\n";
+
 /// Shows at most `count` sets and terms; `see_all` tells the reader how to get the rest.
 #[derive(Clone, Copy)]
 pub struct Limit<'a> {
@@ -94,7 +97,7 @@ pub fn explain(
     writer.numbers(&mut out);
     writer.legend(&mut out, topo);
     if let Some(paper) = &info.citation {
-        writeln!(out, "\nPaper\n   {}", paper.text).unwrap();
+        writeln!(out, "{GAP}Paper\n   {}", paper.text).unwrap();
         if let Some(url) = paper.url {
             writeln!(out, "   {url}").unwrap();
         }
@@ -238,7 +241,7 @@ impl Writer<'_> {
                 "cut set",
             ),
         };
-        writeln!(out, "\n1. {rule}.").unwrap();
+        writeln!(out, "{GAP}1. {rule}.").unwrap();
         let (shown, left) = self.shown(&self.sets.sets);
         let width = shown.len().to_string().len();
         for (i, set) in shown.iter().enumerate() {
@@ -257,12 +260,16 @@ impl Writer<'_> {
     }
 
     fn formula(&self, out: &mut String) {
-        out.push_str("\n2. Add up the terms below. No two of them can be true at once.\n");
+        writeln!(
+            out,
+            "{GAP}2. Add up the terms below. No two of them can be true at once."
+        )
+        .unwrap();
         self.symbols(out);
-        out.push('\n');
+        out.push_str(GAP);
         if self.formula.terms.len() > 1 {
             self.rules(out);
-            out.push('\n');
+            out.push_str(GAP);
         }
         if let SumOf::Unavailability { src, dst } = self.formula.sum {
             let ends = self.names.product(&[src, dst]);
@@ -370,7 +377,7 @@ impl Writer<'_> {
         };
         out.push_str("   Rules used to simplify the terms (a, b, c stand for any nodes):\n");
         for rule in rules {
-            let mut line = Barred::plain("   ");
+            let mut line = Barred::plain("      ");
             for (i, part) in rule.split('_').enumerate() {
                 line = if i % 2 == 1 {
                     line.bar(part)
@@ -403,7 +410,7 @@ impl Writer<'_> {
     }
 
     fn probabilities(&self, out: &mut String) {
-        out.push_str("\n3. pᵢ is the probability that node i is up.\n");
+        writeln!(out, "{GAP}3. pᵢ is the probability that node i is up.").unwrap();
         match self.uniform() {
             Some(p) => writeln!(out, "   p = {p} for every node").unwrap(),
             None => {
@@ -415,7 +422,11 @@ impl Writer<'_> {
     }
 
     fn numbers(&self, out: &mut String) {
-        out.push_str("\n4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).\n");
+        writeln!(
+            out,
+            "{GAP}4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it)."
+        )
+        .unwrap();
         let terms = &self.formula.terms;
         let (shown, left) = self.shown(terms);
         let lines: Vec<String> = shown.iter().map(|t| self.term_numbers(t)).collect();
@@ -481,7 +492,7 @@ impl Writer<'_> {
         if nodes.is_empty() {
             return;
         }
-        out.push_str("\nNodes\n");
+        writeln!(out, "{GAP}Nodes").unwrap();
         let numbers = nodes.iter().map(|&n| self.names.number(n).len());
         let width = numbers.max().unwrap_or(0);
         for n in nodes {
@@ -514,7 +525,7 @@ mod tests {
     use crate::topology::Prob;
     use netavail_core::NoControl;
 
-    const PAPER: &str = "\nPaper\n";
+    const PAPER: &str = "\n\nPaper\n";
 
     fn run(json: &str, algo: &str, p: Prob, limit: Option<Limit>) -> String {
         let topo = Topology::from_json(json).unwrap();
@@ -550,9 +561,11 @@ mod tests {
             "\
 Availability A of 0 -> 5 in T, computed by path_sdp
 
+
 1. Node 0 can reach node 5 when all nodes of at least one path set are up.
    P1 = {0, 1, 3, 5}
    P2 = {0, 2, 4, 5}
+
 
 2. Add up the terms below. No two of them can be true at once.
    xᵢ = node i is up
@@ -561,18 +574,22 @@ Availability A of 0 -> 5 in T, computed by path_sdp
    _____
    x₁·x₃ = node 1 is down, or node 3 is down, or both
 
+
    Rules used to simplify the terms (a, b, c stand for any nodes):
-     ___     _
-   a·a·b = a·b
-   ___ ___   _     _ _
-   a·b·a·c = a + a·b·c
+        ___     _
+      a·a·b = a·b
+      ___ ___   _     _ _
+      a·b·a·c = a + a·b·c
+
 
    A = x₀·x₁·x₃·x₅
                    _____
      + x₀·x₂·x₄·x₅·x₁·x₃
 
+
 3. pᵢ is the probability that node i is up.
    p = 0.9 for every node
+
 
 4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
    0.9^4               = 0.6561000000
@@ -595,8 +612,8 @@ Availability A of 0 -> 5 in T, computed by path_sdp
         assert!(text.contains("   A = x₀·x₅·(1 - U)\n"));
         assert!(text.contains("   A = 0.9 · 0.9 · (1 - U) = 0.7807590000\n"));
         assert!(text.contains("(1 - 0.9)^2"));
-        assert!(text.contains("   _      _ _    _\n   a·(1 - a·b) = a·b\n"));
-        assert!(text.contains("       _ _       _\n   1 - a·b = a + a·b\n"));
+        assert!(text.contains("      _      _ _    _\n      a·(1 - a·b) = a·b\n"));
+        assert!(text.contains("          _ _       _\n      1 - a·b = a + a·b\n"));
         assert!(text.contains("https://ieeexplore.ieee.org/document/11073792"));
     }
 

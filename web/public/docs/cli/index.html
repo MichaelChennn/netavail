@@ -238,11 +238,13 @@ file     0.9395595000</pre></div>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail expr Germany_17 0 16</span>
 Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
 
+
 1. Node 0 can reach node 16 when all nodes of at least one path set are up.
    P1 = {0, 13, 1, 5, 9, 16}
    P2 = {0, 14, 9, 16}
    P3 = {0, 14, 12, 16}
    P4 = {0, 2, 12, 16}
+
 
 2. Add up the terms below. No two of them can be true at once.
    xᵢ = node i is up
@@ -251,11 +253,13 @@ Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
    <span class="bar">______</span>
    x₂·x₁₂ = node 2 is down, or node 12 is down, or both
 
+
    Rules used to simplify the terms (a, b, c stand for any nodes):
-     <span class="bar">___</span>     <span class="bar">_</span>
-   a·a·b = a·b
-   <span class="bar">___</span> <span class="bar">___</span>   <span class="bar">_</span>     <span class="bar">_</span> <span class="bar">_</span>
-   a·b·a·c = a + a·b·c
+        <span class="bar">___</span>     <span class="bar">_</span>
+      a·a·b = a·b
+      <span class="bar">___</span> <span class="bar">___</span>   <span class="bar">_</span>     <span class="bar">_</span> <span class="bar">_</span>
+      a·b·a·c = a + a·b·c
+
 
    A = x₀·x₂·x₁₂·x₁₆
                      <span class="bar">______</span>
@@ -265,8 +269,10 @@ Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
                            <span class="bar">______</span> <span class="bar">___</span>
      + x₀·x₁·x₅·x₉·x₁₃·x₁₆·x₂·x₁₂·x₁₄
 
+
 3. pᵢ is the probability that node i is up.
    p = 0.9 for every node
+
 
 4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
    0.9^4                           = 0.6561000000
@@ -275,6 +281,7 @@ Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
    0.9^6 · (1 - 0.9^2) · (1 - 0.9) = 0.01009737900
 
    A = 0.7974173790
+
 
 Paper
    S. Janardhanan, Y. Chen, W. Kellerer, C. Mas-Machuca, "Leveraging Minimal Path Sets for Reliability Block Diagram Evaluation", IEEE FNWF, 2025
