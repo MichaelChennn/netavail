@@ -83,13 +83,13 @@
 <h3 id="paths-options"><a href="#paths-options">Options</a></h3>
 <dl class="defs">
 <dt id="paths-algo"><a href="#paths-algo"><code>--algo</code></a><var>id</var></dt>
-<dd><p>Path set algorithm. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them; today there is one, <code>dfs</code>.</p><p class="meta">Default: <code>dfs</code></p></dd>
+<dd><p>Path set algorithm. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them; today there is one, <code>dfs</code>.</p><p class="meta"><span class="k">Default</span><code>dfs</code></p></dd>
 <dt id="paths-format"><a href="#paths-format"><code>--format</code></a><var>format</var></dt>
-<dd><p>How to write the result.</p><p class="meta">Default: <code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta">Possible values:</p><ul><li><code>text</code>: one set per line; for every pair, each line starts with <code>src -&gt; dst (n):</code></li><li><code>csv</code>: the reference format, one row per pair</li><li><code>json</code>: the same shape for one pair and every pair; each pair has a <code>sets</code> list of node ids, or an <code>error</code> if it failed</li></ul></dd>
+<dd><p>How to write the result.</p><p class="meta"><span class="k">Default</span><code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta"><span class="k">Possible values</span></p><dl class="vals"><dt><code>text</code></dt><dd>one set per line; for every pair, each line starts with <code>src -&gt; dst (n):</code></dd><dt><code>csv</code></dt><dd>the reference format, one row per pair</dd><dt><code>json</code></dt><dd>the same shape for one pair and every pair; each pair has a <code>sets</code> list of node ids, or an <code>error</code> if it failed</dd></dl></dd>
 <dt id="paths-out"><a href="#paths-out"><code>--out</code></a><var>file</var></dt>
 <dd><p>Write the result to FILE instead of the terminal, as CSV unless <code>--format</code> says otherwise.</p></dd>
 <dt id="paths-threads"><a href="#paths-threads"><code>--threads</code></a><var>n</var></dt>
-<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>0</code></p></dd>
+<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta"><span class="k">Default</span><code>0</code></p></dd>
 <dt id="paths-help"><a href="#paths-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
 <dd><p>Print help.</p></dd>
 </dl>
@@ -123,13 +123,13 @@
 <h3 id="cuts-options"><a href="#cuts-options">Options</a></h3>
 <dl class="defs">
 <dt id="cuts-algo"><a href="#cuts-algo"><code>--algo</code></a><var>id</var></dt>
-<dd><p>Cut set algorithm. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them, with kind <code>cuts</code>.</p><p class="meta">Default: <code>decision_tree</code></p></dd>
+<dd><p>Cut set algorithm. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them, with kind <code>cuts</code>.</p><p class="meta"><span class="k">Default</span><code>decision_tree</code></p></dd>
 <dt id="cuts-format"><a href="#cuts-format"><code>--format</code></a><var>format</var></dt>
-<dd><p>How to write the result.</p><p class="meta">Default: <code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta">Possible values:</p><ul><li><code>text</code>: one set per line; for every pair, each line starts with <code>src -&gt; dst (n):</code></li><li><code>csv</code>: the reference format, one row per pair</li><li><code>json</code>: the same shape for one pair and every pair; each pair has a <code>sets</code> list of node ids, or an <code>error</code> if it failed</li></ul></dd>
+<dd><p>How to write the result.</p><p class="meta"><span class="k">Default</span><code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta"><span class="k">Possible values</span></p><dl class="vals"><dt><code>text</code></dt><dd>one set per line; for every pair, each line starts with <code>src -&gt; dst (n):</code></dd><dt><code>csv</code></dt><dd>the reference format, one row per pair</dd><dt><code>json</code></dt><dd>the same shape for one pair and every pair; each pair has a <code>sets</code> list of node ids, or an <code>error</code> if it failed</dd></dl></dd>
 <dt id="cuts-out"><a href="#cuts-out"><code>--out</code></a><var>file</var></dt>
 <dd><p>Write the result to FILE instead of the terminal, as CSV unless <code>--format</code> says otherwise.</p></dd>
 <dt id="cuts-threads"><a href="#cuts-threads"><code>--threads</code></a><var>n</var></dt>
-<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>0</code></p></dd>
+<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta"><span class="k">Default</span><code>0</code></p></dd>
 <dt id="cuts-help"><a href="#cuts-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
 <dd><p>Print help.</p></dd>
 </dl>
@@ -166,11 +166,11 @@
 <h3 id="avail-options"><a href="#avail-options">Options</a></h3>
 <dl class="defs">
 <dt id="avail-algo"><a href="#avail-algo"><code>--algo</code></a><var>id</var></dt>
-<dd><p>Availability algorithm: <code>path_sdp</code>, <code>path_sdp_parallel</code>, <code>path_disjoint</code> or <code>cut_disjoint</code>. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them.</p><p class="meta">Default: <code>path_sdp</code></p></dd>
+<dd><p>Availability algorithm: <code>path_sdp</code>, <code>path_sdp_parallel</code>, <code>path_disjoint</code> or <code>cut_disjoint</code>. <a class="ln" href="#netavail-algorithms"><code>netavail algorithms</code></a> lists them.</p><p class="meta"><span class="k">Default</span><code>path_sdp</code></p></dd>
 <dt id="avail-cut-algo"><a href="#avail-cut-algo"><code>--cut-algo</code></a><var>id</var></dt>
-<dd><p>Cut set algorithm, used only when <code>--algo</code> works from cut sets (<code>cut_disjoint</code>).</p><p class="meta">Default: <code>decision_tree</code></p></dd>
+<dd><p>Cut set algorithm, used only when <code>--algo</code> works from cut sets (<code>cut_disjoint</code>).</p><p class="meta"><span class="k">Default</span><code>decision_tree</code></p></dd>
 <dt id="avail-p"><a href="#avail-p"><code>--p</code></a><var>p,...</var></dt>
-<dd><p>Node availability, one result per value, separated by commas. Each value is a number in [0, 1] for every node, or <code>file</code> for each node's own <code>prob</code> in the topology.</p><p class="meta">Default: <code>0.9,0.99,0.999,0.9999</code></p></dd>
+<dd><p>Node availability, one result per value, separated by commas. Each value is a number in [0, 1] for every node, or <code>file</code> for each node's own <code>prob</code> in the topology.</p><p class="meta"><span class="k">Default</span><code>0.9,0.99,0.999,0.9999</code></p></dd>
 <dt id="avail-link-prob"><a href="#avail-link-prob"><code>--link-prob</code></a><var>p</var></dt>
 <dd><p>Link availability: a number in [0, 1] for every link, or <code>file</code> for each link's own <code>prob</code>. Links never fail if left out.</p><p class="meta">Can't be used with <code>--sets</code> or <code>--save-sets</code>.</p></dd>
 <dt id="avail-save-sets"><a href="#avail-save-sets"><code>--save-sets</code></a><var>dir</var></dt>
@@ -178,11 +178,11 @@
 <dt id="avail-sets"><a href="#avail-sets"><code>--sets</code></a><var>dir</var></dt>
 <dd><p>Read the path or cut sets saved by <code>--save-sets</code> from DIR instead of computing them.</p><p class="meta">Can't be used with <code>--link-prob</code> or <code>--save-sets</code>.</p></dd>
 <dt id="avail-format"><a href="#avail-format"><code>--format</code></a><var>format</var></dt>
-<dd><p>How to write the result.</p><p class="meta">Default: <code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta">Possible values:</p><ul><li><code>text</code>: one line per <code>p</code> for one pair; for every pair, one row per pair and one column per <code>p</code></li><li><code>csv</code>: the reference format, one row per pair</li><li><code>json</code>: the same shape for one pair and every pair, at full precision; each pair has an <code>availability</code> list, one value per <code>p</code></li></ul></dd>
+<dd><p>How to write the result.</p><p class="meta"><span class="k">Default</span><code>text</code>, or <code>csv</code> with <code>--out</code></p><p class="meta"><span class="k">Possible values</span></p><dl class="vals"><dt><code>text</code></dt><dd>one line per <code>p</code> for one pair; for every pair, one row per pair and one column per <code>p</code></dd><dt><code>csv</code></dt><dd>the reference format, one row per pair</dd><dt><code>json</code></dt><dd>the same shape for one pair and every pair, at full precision; each pair has an <code>availability</code> list, one value per <code>p</code></dd></dl></dd>
 <dt id="avail-out"><a href="#avail-out"><code>--out</code></a><var>file</var></dt>
 <dd><p>Write the result to FILE instead of the terminal, as CSV unless <code>--format</code> says otherwise.</p></dd>
 <dt id="avail-threads"><a href="#avail-threads"><code>--threads</code></a><var>n</var></dt>
-<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>0</code></p></dd>
+<dd><p>Every pair only: how many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta"><span class="k">Default</span><code>0</code></p></dd>
 <dt id="avail-help"><a href="#avail-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
 <dd><p>Print help.</p></dd>
 </dl>
@@ -222,17 +222,17 @@ file     0.9395595000</pre></div>
 <h3 id="bench-options"><a href="#bench-options">Options</a></h3>
 <dl class="defs">
 <dt id="bench-algo"><a href="#bench-algo"><code>--algo</code></a><var>id,...</var></dt>
-<dd><p>Algorithms to time, separated by commas, of any kind.</p><p class="meta">Required.</p></dd>
+<dd><p>Algorithms to time, separated by commas, of any kind.</p><p class="meta"><span class="k">Required</span></p></dd>
 <dt id="bench-cut-algo"><a href="#bench-cut-algo"><code>--cut-algo</code></a><var>id</var></dt>
-<dd><p>Cut set algorithm that feeds the availability algorithms working from cut sets (<code>cut_disjoint</code>).</p><p class="meta">Default: <code>decision_tree</code></p></dd>
+<dd><p>Cut set algorithm that feeds the availability algorithms working from cut sets (<code>cut_disjoint</code>).</p><p class="meta"><span class="k">Default</span><code>decision_tree</code></p></dd>
 <dt id="bench-p"><a href="#bench-p"><code>--p</code></a><var>p,...</var></dt>
-<dd><p>Node availability for the availability algorithms, one evaluation per value, as in <a class="ln" href="#avail-p"><code>avail --p</code></a>.</p><p class="meta">Default: <code>0.9,0.99,0.999,0.9999</code></p></dd>
+<dd><p>Node availability for the availability algorithms, one evaluation per value, as in <a class="ln" href="#avail-p"><code>avail --p</code></a>.</p><p class="meta"><span class="k">Default</span><code>0.9,0.99,0.999,0.9999</code></p></dd>
 <dt id="bench-repeat"><a href="#bench-repeat"><code>--repeat</code></a><var>n</var></dt>
-<dd><p>Run every algorithm N times and keep its fastest run.</p><p class="meta">Default: <code>1</code></p></dd>
+<dd><p>Run every algorithm N times and keep its fastest run.</p><p class="meta"><span class="k">Default</span><code>1</code></p></dd>
 <dt id="bench-out"><a href="#bench-out"><code>--out</code></a><var>file</var></dt>
 <dd><p>Also write the time of every pair and stage to FILE as CSV.</p></dd>
 <dt id="bench-threads"><a href="#bench-threads"><code>--threads</code></a><var>n</var></dt>
-<dd><p>How many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta">Default: <code>1</code></p></dd>
+<dd><p>How many pairs to compute at once. <code>0</code> means one per CPU core.</p><p class="meta"><span class="k">Default</span><code>1</code></p></dd>
 <dt id="bench-help"><a href="#bench-help"><code>--help</code></a><span class="sep">, </span><code>-h</code></dt>
 <dd><p>Print help.</p></dd>
 </dl>
