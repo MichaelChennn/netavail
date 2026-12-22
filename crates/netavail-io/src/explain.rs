@@ -241,7 +241,7 @@ impl Writer<'_> {
                 "cut set",
             ),
         };
-        writeln!(out, "{GAP}1. {rule}.").unwrap();
+        writeln!(out, "{GAP}1. {rule}.\n").unwrap();
         let (shown, left) = self.shown(&self.sets.sets);
         let width = shown.len().to_string().len();
         for (i, set) in shown.iter().enumerate() {
@@ -262,7 +262,7 @@ impl Writer<'_> {
     fn formula(&self, out: &mut String) {
         writeln!(
             out,
-            "{GAP}2. Add up the terms below. No two of them can be true at once."
+            "{GAP}2. Add up the terms below. No two of them can be true at once.\n"
         )
         .unwrap();
         self.symbols(out);
@@ -410,7 +410,7 @@ impl Writer<'_> {
     }
 
     fn probabilities(&self, out: &mut String) {
-        writeln!(out, "{GAP}3. pᵢ is the probability that node i is up.").unwrap();
+        writeln!(out, "{GAP}3. pᵢ is the probability that node i is up.\n").unwrap();
         match self.uniform() {
             Some(p) => writeln!(out, "   p = {p} for every node").unwrap(),
             None => {
@@ -424,7 +424,7 @@ impl Writer<'_> {
     fn numbers(&self, out: &mut String) {
         writeln!(
             out,
-            "{GAP}4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it)."
+            "{GAP}4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).\n"
         )
         .unwrap();
         let terms = &self.formula.terms;
@@ -563,11 +563,13 @@ Availability A of 0 -> 5 in T, computed by path_sdp
 
 
 1. Node 0 can reach node 5 when all nodes of at least one path set are up.
+
    P1 = {0, 1, 3, 5}
    P2 = {0, 2, 4, 5}
 
 
 2. Add up the terms below. No two of them can be true at once.
+
    xᵢ = node i is up
    __
    xᵢ = node i is down
@@ -588,10 +590,12 @@ Availability A of 0 -> 5 in T, computed by path_sdp
 
 
 3. pᵢ is the probability that node i is up.
+
    p = 0.9 for every node
 
 
 4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
+
    0.9^4               = 0.6561000000
    0.9^4 · (1 - 0.9^2) = 0.1246590000
 
