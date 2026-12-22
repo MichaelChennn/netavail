@@ -6,7 +6,7 @@
 //! availability = P(src) * P(dst) * (1 - sum(product_of_terms_per_set)).
 
 use crate::availability::disjoint::disjoint_terms;
-use crate::availability::{AvailabilityAlgorithm, Prepared};
+use crate::availability::{AvailabilityAlgorithm, Formula, Prepared, Product, Rule, SumOf};
 use crate::control::Control;
 use crate::error::Error;
 use crate::prob::ProbabilityMap;
@@ -24,7 +24,7 @@ static INFO: AlgoInfo = AlgoInfo {
     citation: Some(Citation {
         text: "S. Janardhanan, Y. Chen, C. Mas-Machuca, \"PyRBD++: An Open-Source Fast \
                Reliability Block Diagram Evaluation Tool\", RNDM, 2025",
-        url: None,
+        url: Some("https://ieeexplore.ieee.org/document/11073792"),
     }),
 };
 
@@ -77,6 +77,17 @@ impl Prepared for ProbaSets {
             .map(|term| term.iter().map(|&lit| p.get(lit)).product::<f64>())
             .sum();
         p.get(Lit::up(self.src)) * p.get(Lit::up(self.dst)) * (1.0 - unavail)
+    }
+
+    fn formula(&self) -> Formula {
+        Formula {
+            sum: SumOf::Unavailability {
+                src: self.src,
+                dst: self.dst,
+            },
+            rule: Rule::SplitByNode,
+            terms: self.terms.iter().map(Product::from_term).collect(),
+        }
     }
 }
 

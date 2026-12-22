@@ -272,3 +272,31 @@ proptest! {
         }
     }
 }
+
+proptest! {
+    /// With every probability 0 or 1 a formula is a truth value, so it can be checked per state.
+    #[test]
+    fn formulas_hold_exactly_in_the_connected_states_with_one_term_at_a_time(c in case_up_to(7)) {
+        let g = Graph::from_edges(c.n, &c.edges).unwrap();
+        let paths = family(SetKind::Paths, c.src, c.dst, minimal_paths(&g, c.src, c.dst));
+        let cuts = family(SetKind::Cuts, c.src, c.dst, minimal_cuts(&g, c.src, c.dst));
+        let probs = ProbabilityMap::from_nodes(&c.probs);
+
+        for algo in registry::availability_algorithms() {
+            let id = algo.info().id;
+            let sets = if algo.input() == SetKind::Paths { &paths } else { &cuts };
+            let prepared = algo.prepare(sets, &NoControl).unwrap();
+            let formula = prepared.formula();
+
+            let (got, expected) = (formula.evaluate(&probs), prepared.evaluate(&probs));
+            prop_assert!((got - expected).abs() <= 1e-12, "{id}: {got} vs {expected}");
+            for up in 0..1 << c.n {
+                let state: Vec<f64> = (0..c.n).map(|v| f64::from(u8::from(has(up, v)))).collect();
+                let state = ProbabilityMap::from_nodes(&state);
+                let truth = f64::from(u8::from(connected(&g, up, c.src, c.dst)));
+                prop_assert_eq!(formula.evaluate(&state), truth, "{} in state {:b}", id, up);
+                prop_assert!(formula.total(&state) <= 1.0, "{id}: terms overlap in state {up:b}");
+            }
+        }
+    }
+}
