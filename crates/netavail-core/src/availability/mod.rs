@@ -2,10 +2,12 @@
 
 mod cut_disjoint;
 mod disjoint;
+mod formula;
 mod path_disjoint;
 mod path_sdp;
 
 pub use cut_disjoint::CutDisjoint;
+pub use formula::{Factor, Formula, Product, Rule, SumOf};
 pub use path_disjoint::PathDisjoint;
 pub use path_sdp::PathSdp;
 #[cfg(feature = "parallel")]
@@ -29,4 +31,6 @@ pub trait AvailabilityAlgorithm: Sync {
 /// Result of [`AvailabilityAlgorithm::prepare`]; can be evaluated many times.
 pub trait Prepared: Send + Sync {
     fn evaluate(&self, p: &ProbabilityMap) -> f64;
+    /// What `evaluate` computes, as a formula; can be as long as the prepared terms.
+    fn formula(&self) -> Formula;
 }

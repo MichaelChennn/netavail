@@ -7,7 +7,7 @@
 
 use std::collections::VecDeque;
 
-use crate::availability::{AvailabilityAlgorithm, Prepared};
+use crate::availability::{AvailabilityAlgorithm, Formula, Prepared, Product, Rule, SumOf};
 use crate::control::Control;
 use crate::error::Error;
 use crate::prob::ProbabilityMap;
@@ -377,6 +377,20 @@ impl Prepared for SdpProducts {
             .iter()
             .map(|product| product.iter().map(factor).product::<f64>())
             .sum()
+    }
+
+    fn formula(&self) -> Formula {
+        let term = |product: &SdpSets| {
+            let (negated, normal): (Vec<&Sdp>, Vec<&Sdp>) =
+                product.iter().partition(|sdp| sdp.complementary);
+            let up = normal.iter().flat_map(|sdp| sdp.set.clone()).collect();
+            Product::new(up, negated.into_iter().map(|sdp| sdp.set.clone()))
+        };
+        Formula {
+            sum: SumOf::Availability,
+            rule: Rule::NegateEarlierPaths,
+            terms: self.products.iter().map(term).collect(),
+        }
     }
 }
 
