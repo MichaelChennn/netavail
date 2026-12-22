@@ -574,7 +574,7 @@ dependencies = [
 
 [[package]]
 name = "netavail-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -587,7 +587,7 @@ dependencies = [
 
 [[package]]
 name = "netavail-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "blake3",
  "criterion",
@@ -599,7 +599,7 @@ dependencies = [
 
 [[package]]
 name = "netavail-io"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "netavail-core",
  "serde",
@@ -609,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "netavail-py"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "netavail-core",
  "netavail-io",
@@ -619,7 +619,7 @@ dependencies = [
 
 [[package]]
 name = "netavail-wasm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "netavail-core",
  "netavail-io",
