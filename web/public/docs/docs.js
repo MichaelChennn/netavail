@@ -65,6 +65,19 @@
   addEventListener("resize", update);
   update();
 
+  // Tabs: picking one picks the tab of the same name in every group on the page.
+  const groups = [...document.querySelectorAll(".tabs")];
+  const pick = (name) => {
+    for (const g of groups) {
+      const tabs = [...g.querySelector(".tab-list").children];
+      const i = Math.max(0, tabs.findIndex((t) => t.textContent === name));
+      tabs.forEach((t, j) => t.setAttribute("aria-selected", String(i === j)));
+      [...g.querySelectorAll(":scope>.tab-panel")].forEach((p, j) => { p.hidden = i !== j; });
+    }
+  };
+  for (const t of document.querySelectorAll(".tab-list>button")) t.addEventListener("click", () => pick(t.textContent));
+  if (groups.length) pick(groups[0].querySelector(".tab-list>button").textContent);
+
   // Copy: the block's commands, without the prompt and the output.
   for (const pre of document.querySelectorAll("pre")) {
     const cmds = [...pre.querySelectorAll(".c")];
@@ -75,7 +88,7 @@
     b.title = "Copy the command";
     b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     b.addEventListener("click", async () => {
-      const text = cmds.map((c) => c.textContent.replace(/^\$ /, "")).join("\n");
+      const text = cmds.map((c) => c.textContent.replace(/^(\$|PS>) /, "")).join("\n");
       try { await navigator.clipboard.writeText(text); } catch { return; }
       b.classList.add("done");
       setTimeout(() => b.classList.remove("done"), 1200);

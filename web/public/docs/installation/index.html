@@ -38,18 +38,32 @@
 <main>
 <article class="page">
 <h1>Installation</h1>
-<p>netavail is one command, <code>netavail</code>, for Linux, macOS and Windows. There is also a <a class="ln" href="#python">Python package</a>.</p>
+<p>Install netavail with the install script, from GitHub Releases or with Cargo. To use it from Python, install the <a class="ln" href="#python">Python package</a>.</p>
 <h2 id="script"><a href="#script">Install script</a></h2>
-<p>On Linux or macOS:</p>
+<p>The install script downloads the build for your system and installs it:</p>
+<div class="tabs">
+<div class="tab-list" role="tablist"><button role="tab">macOS and Linux</button><button role="tab">Windows</button></div>
+<div class="tab-panel" role="tabpanel">
+<p>Use <code>curl</code> to download the script and run it with <code>sh</code>:</p>
 <div class="code"><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | sh</span></pre></div>
-<p>On Windows, in PowerShell:</p>
+<p>It puts <code>netavail</code> in <code>~/.local/bin</code> and tells you if that folder is not on your PATH yet.</p>
+<p>To read the script before you run it:</p>
+<div class="code"><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | less</span></pre></div>
+</div>
+<div class="tab-panel" role="tabpanel">
+<p>Use <code>irm</code> to download the script and run it with <code>iex</code>:</p>
 <div class="code"><pre><span class="c"><span class="p">PS&gt; </span>powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"</span></pre></div>
-<p>The script finds the build for your system, checks its checksum and puts <code>netavail</code> in <code>~/.local/bin</code>. On Windows it also adds that folder to your PATH; on Linux and macOS it tells you if the folder is not on your PATH yet.</p>
-<p>You can also download it yourself from the <a class="ln" href="https://github.com/MichaelChennn/netavail/releases/latest">Releases page</a>. The macOS build isn't signed, so macOS may block a file downloaded in the browser. To allow it, run <code>xattr -d com.apple.quarantine netavail</code>.</p>
+<p>Changing the execution policy lets PowerShell run a script from the internet. It puts <code>netavail.exe</code> in <code>~\.local\bin</code> and adds that folder to your PATH.</p>
+<p>To read the script before you run it:</p>
+<div class="code"><pre><span class="c"><span class="p">PS&gt; </span>powershell -c "irm https://michaelchennn.github.io/netavail/install.ps1 | more"</span></pre></div>
+</div>
+</div>
+<h2 id="releases"><a href="#releases">GitHub Releases</a></h2>
+<p>Download the build for your system from <a class="ln" href="https://github.com/MichaelChennn/netavail/releases/latest">GitHub Releases</a> and put <code>netavail</code> on your PATH.</p>
+<p class="note">The macOS build isn't signed, so macOS may block it after a download in the browser. To allow it, run <code>xattr -d com.apple.quarantine netavail</code>.</p>
 <h2 id="cargo"><a href="#cargo">Build with Cargo</a></h2>
-<p>Or build it with Rust. If you don't have Rust, get it from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
+<p>To build netavail from source, you need Rust; get it from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
 <div class="code"><pre><span class="c"><span class="p">$ </span>cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked</span></pre></div>
-<p>This puts a <code>netavail</code> command on your PATH.</p>
 <h2 id="python"><a href="#python">Python package</a></h2>
 <p>To use netavail from Python 3.10 or later, install it with pip. This does not install the <code>netavail</code> command.</p>
 <div class="code"><pre><span class="c"><span class="p">$ </span>pip install netavail</span></pre></div>
