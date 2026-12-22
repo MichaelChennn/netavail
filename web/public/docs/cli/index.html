@@ -238,17 +238,13 @@ file     0.9395595000</pre></div>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail expr Germany_17 0 16</span>
 Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
 
-1. Minimal path sets
-   0 can reach 16 when all nodes of at least one set are up.
-
+1. Node 0 can reach node 16 when all nodes of at least one path set are up.
    P1 = {0, 13, 1, 5, 9, 16}
    P2 = {0, 14, 9, 16}
    P3 = {0, 14, 12, 16}
    P4 = {0, 2, 12, 16}
 
-2. Formula
-   Add up the terms below. No two of them can be true at once.
-
+2. Add up the terms below. No two of them can be true at once.
    xᵢ = node i is up
    <span class="bar">__</span>
    xᵢ = node i is down
@@ -269,14 +265,10 @@ Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
                            <span class="bar">______</span> <span class="bar">___</span>
      + x₀·x₁·x₅·x₉·x₁₃·x₁₆·x₂·x₁₂·x₁₄
 
-3. Node availability
-   pᵢ is the probability that node i is up.
-
+3. pᵢ is the probability that node i is up.
    p = 0.9 for every node
 
-4. Put in the numbers
-   Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
-
+4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
    0.9^4                           = 0.6561000000
    0.9^4 · (1 - 0.9^2)             = 0.1246590000
    0.9^4 · (1 - 0.9)^2             = 0.006561000000

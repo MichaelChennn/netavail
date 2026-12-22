@@ -222,21 +222,23 @@ impl Writer<'_> {
 
     fn sets(&self, out: &mut String) {
         let (src, dst) = self.ends();
-        let (title, letter, rule, what) = match self.sets.kind {
+        let (letter, rule, what) = match self.sets.kind {
             SetKind::Paths => (
-                "Minimal path sets",
                 'P',
-                format!("{src} can reach {dst} when all nodes of at least one set are up"),
+                format!(
+                    "Node {src} can reach node {dst} when all nodes of at least one path set are up"
+                ),
                 "path set",
             ),
             SetKind::Cuts => (
-                "Minimal cut sets",
                 'C',
-                format!("{src} cannot reach {dst} when all nodes of at least one set are down"),
+                format!(
+                    "Node {src} cannot reach node {dst} when all nodes of at least one cut set are down"
+                ),
                 "cut set",
             ),
         };
-        writeln!(out, "\n1. {title}\n   {rule}.\n").unwrap();
+        writeln!(out, "\n1. {rule}.").unwrap();
         let (shown, left) = self.shown(&self.sets.sets);
         let width = shown.len().to_string().len();
         for (i, set) in shown.iter().enumerate() {
@@ -255,8 +257,7 @@ impl Writer<'_> {
     }
 
     fn formula(&self, out: &mut String) {
-        out.push_str("\n2. Formula\n");
-        out.push_str("   Add up the terms below. No two of them can be true at once.\n\n");
+        out.push_str("\n2. Add up the terms below. No two of them can be true at once.\n");
         self.symbols(out);
         out.push('\n');
         if self.formula.terms.len() > 1 {
@@ -313,7 +314,11 @@ impl Writer<'_> {
         }
         if let SumOf::Unavailability { .. } = self.formula.sum {
             let (src, dst) = self.ends();
-            writeln!(out, "   U = {src} cannot reach {dst} although both are up").unwrap();
+            writeln!(
+                out,
+                "   U = node {src} cannot reach node {dst} although both are up"
+            )
+            .unwrap();
         }
     }
 
@@ -398,8 +403,7 @@ impl Writer<'_> {
     }
 
     fn probabilities(&self, out: &mut String) {
-        out.push_str("\n3. Node availability\n");
-        out.push_str("   pᵢ is the probability that node i is up.\n\n");
+        out.push_str("\n3. pᵢ is the probability that node i is up.\n");
         match self.uniform() {
             Some(p) => writeln!(out, "   p = {p} for every node").unwrap(),
             None => {
@@ -411,8 +415,7 @@ impl Writer<'_> {
     }
 
     fn numbers(&self, out: &mut String) {
-        out.push_str("\n4. Put in the numbers\n");
-        out.push_str("   Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).\n\n");
+        out.push_str("\n4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).\n");
         let terms = &self.formula.terms;
         let (shown, left) = self.shown(terms);
         let lines: Vec<String> = shown.iter().map(|t| self.term_numbers(t)).collect();
@@ -547,15 +550,11 @@ mod tests {
             "\
 Availability A of 0 -> 5 in T, computed by path_sdp
 
-1. Minimal path sets
-   0 can reach 5 when all nodes of at least one set are up.
-
+1. Node 0 can reach node 5 when all nodes of at least one path set are up.
    P1 = {0, 1, 3, 5}
    P2 = {0, 2, 4, 5}
 
-2. Formula
-   Add up the terms below. No two of them can be true at once.
-
+2. Add up the terms below. No two of them can be true at once.
    xᵢ = node i is up
    __
    xᵢ = node i is down
@@ -572,14 +571,10 @@ Availability A of 0 -> 5 in T, computed by path_sdp
                    _____
      + x₀·x₂·x₄·x₅·x₁·x₃
 
-3. Node availability
-   pᵢ is the probability that node i is up.
-
+3. pᵢ is the probability that node i is up.
    p = 0.9 for every node
 
-4. Put in the numbers
-   Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
-
+4. Replace xᵢ with pᵢ, and a bar with 1 - (the product under it).
    0.9^4               = 0.6561000000
    0.9^4 · (1 - 0.9^2) = 0.1246590000
 
@@ -593,8 +588,10 @@ Availability A of 0 -> 5 in T, computed by path_sdp
     fn cut_disjoint_goes_through_the_unavailability() {
         let text = run(&chains(), "cut_disjoint", P, None);
 
-        assert!(text.contains("0 cannot reach 5 when all nodes of at least one set are down"));
-        assert!(text.contains("   U = 0 cannot reach 5 although both are up\n"));
+        assert!(text.contains(
+            "Node 0 cannot reach node 5 when all nodes of at least one cut set are down"
+        ));
+        assert!(text.contains("   U = node 0 cannot reach node 5 although both are up\n"));
         assert!(text.contains("   A = x₀·x₅·(1 - U)\n"));
         assert!(text.contains("   A = 0.9 · 0.9 · (1 - U) = 0.7807590000\n"));
         assert!(text.contains("(1 - 0.9)^2"));
