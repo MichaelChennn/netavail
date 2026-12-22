@@ -349,6 +349,21 @@ fn csv_field(s: &str) -> String {
     }
 }
 
+/// `x` rounded to `digits` significant digits, trailing zeros kept.
+pub fn significant(x: f64, digits: i32) -> String {
+    if x == 0.0 || !x.is_finite() {
+        return x.to_string();
+    }
+    let mut magnitude = x.abs().log10().floor() as i32;
+    // Rounding can carry into a new digit: 0.99996 becomes 1.00, not 1.000.
+    let decimals = (digits - 1 - magnitude).max(0) as usize;
+    if format!("{x:.decimals$}").parse::<f64>().unwrap().abs() >= 10f64.powi(magnitude + 1) {
+        magnitude += 1;
+    }
+    let decimals = (digits - 1 - magnitude).max(0) as usize;
+    format!("{x:.decimals$}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -546,5 +561,15 @@ mod tests {
         assert_eq!(json["paths"]["id"], "dfs");
         assert!(json["cuts"].is_null());
         assert_eq!(meta_graph(&meta.to_json()).unwrap(), meta.graph);
+    }
+
+    #[test]
+    fn significant_keeps_ten_digits_and_trailing_zeros() {
+        assert_eq!(significant(0.7974173790000001, 10), "0.7974173790");
+        assert_eq!(significant(0.9997999999950029, 10), "0.9998000000");
+        assert_eq!(significant(0.000123456789012, 10), "0.0001234567890");
+        assert_eq!(significant(1.0, 10), "1.000000000");
+        assert_eq!(significant(0.0, 10), "0");
+        assert_eq!(significant(0.99999999999, 10), "1.000000000");
     }
 }

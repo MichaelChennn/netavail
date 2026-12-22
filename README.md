@@ -76,6 +76,13 @@ p        availability
 Each row: if every node is up with probability `p`, node 0 reaches node 16 with this
 probability. Pick your own values with `--p 0.95,0.995`.
 
+To see where such a number comes from, `expr` lists the path or cut sets, the formula made from
+them, and the formula with the numbers put in:
+
+```sh
+netavail expr Germany_17 0 16 --p 0.9
+```
+
 ### Cut sets of one pair
 
 Which groups of nodes cut node 0 off from node 16?

@@ -16,12 +16,13 @@ use netavail_core::control::Cancelled;
 use netavail_core::registry::{self, AlgoInfo};
 use netavail_core::types::{NodeId, SetFamily, SetKind};
 use netavail_core::{Cache, Control, PathAlgorithm, Plan, all_pairs, map_pairs, run_pair_cached};
+use netavail_io::explain::{Limit, explain};
 use netavail_io::reference::{
     check_availability, check_cuts, check_paths, read_availability, read_sets_with, validate_sets,
 };
 use netavail_io::results::{
     AlgoMeta, AvailabilityRow, AvailabilitySetup, Meta, PairOutcome, availability_csv,
-    availability_json, format_set, hex, meta_graph, sets_csv, sets_json,
+    availability_json, format_set, hex, meta_graph, sets_csv, sets_json, significant,
 };
 use netavail_io::{Prob, Topology};
 
@@ -114,6 +115,30 @@ struct AvailArgs {
     batch: Batch,
 }
 
+#[derive(Args)]
+struct ExprArgs {
+    /// Topology JSON file, or the name of a built-in example (see `netavail topologies`)
+    topology: PathBuf,
+    /// Source node, by its id in the topology (or its label)
+    src: String,
+    /// Destination node, like SRC
+    dst: String,
+    /// Availability algorithm whose formula to show; `netavail algorithms` lists them
+    #[arg(long, value_name = "ID", default_value = "path_sdp")]
+    algo: String,
+    /// Cut set algorithm, used only when --algo works from cut sets (cut_disjoint)
+    #[arg(long, value_name = "ID", default_value = "decision_tree")]
+    cut_algo: String,
+    /// The probability that a node is up, from 0 to 1, for every node; or `file` to use each
+    /// node's own `prob`
+    #[arg(long, value_name = "P", default_value = "0.9")]
+    p: Prob,
+    /// Write to FILE instead of the terminal, with every set and term; the terminal shows
+    /// the first 20 of each
+    #[arg(long, value_name = "FILE")]
+    out: Option<PathBuf>,
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Minimal path sets: each a set of nodes that connects SRC to DST
@@ -138,6 +163,8 @@ enum Command {
     },
     /// Availability: the probability that SRC can reach DST
     Avail(AvailArgs),
+    /// Explain an availability: the sets, the formula and the numbers behind it
+    Expr(ExprArgs),
     /// Compare how fast algorithms run, and check that they give the same results
     Bench(bench::BenchArgs),
     /// List the algorithms you can pass to --algo and --cut-algo
@@ -181,6 +208,7 @@ fn main() -> ExitCode {
         })
         .map(|()| true),
         Command::Avail(args) => in_pool(args.batch.threads, || avail(&args)).map(|()| true),
+        Command::Expr(args) => expr(&args).map(|()| true),
         Command::Bench(args) => in_pool(args.threads, || bench::bench(&args)),
         Command::Verify {
             topology,
@@ -288,6 +316,11 @@ fn pairs(topo: &Topology, target: &Target) -> Result<Vec<(NodeId, NodeId)>> {
     let (Some(src), Some(dst)) = (&target.src, &target.dst) else {
         return Ok(all_pairs(topo.graph().node_count()));
     };
+    Ok(vec![pair(topo, src, dst)?])
+}
+
+/// The two nodes with these ids or labels.
+fn pair(topo: &Topology, src: &str, dst: &str) -> Result<(NodeId, NodeId)> {
     let find = |name: &str| {
         topo.find_node(name).with_context(|| {
             format!(
@@ -301,7 +334,7 @@ fn pairs(topo: &Topology, target: &Target) -> Result<Vec<(NodeId, NodeId)>> {
     if src == dst {
         bail!("SRC and DST are the same node");
     }
-    Ok(vec![(src, dst)])
+    Ok((src, dst))
 }
 
 fn display_name(topo: &Topology) -> &str {
@@ -574,6 +607,23 @@ fn avail(args: &AvailArgs) -> Result<()> {
     write_out(args.batch.out.clone(), &text)
 }
 
+/// `expr`: how one pair's availability is computed, as text.
+fn expr(args: &ExprArgs) -> Result<()> {
+    let topo = read_topology(&args.topology)?;
+    let algo = &args.algo;
+    let avail = registry::find_availability(algo).with_context(|| unknown("availability", algo))?;
+    let id = &args.cut_algo;
+    let cuts = registry::find_cut(id).with_context(|| unknown("cut", id))?;
+    let pair = pair(&topo, &args.src, &args.dst)?;
+    let p = topo.scenario(args.p, None).context("--p")?;
+    let limit = args.out.is_none().then_some(Limit {
+        count: 20,
+        see_all: "use --out FILE",
+    });
+    let text = explain(&topo, pair, avail, cuts, &p, limit, &CtrlC)?;
+    write_out(args.out.clone(), &text)
+}
+
 /// Every pair's availability: one row per pair, one column per p; a failed pair says so.
 fn availability_table(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) -> String {
     let header = std::iter::once("pair".to_string()).chain(probs.iter().map(|p| p.to_string()));
@@ -587,21 +637,6 @@ fn availability_table(ids: &[&str], probs: &[Prob], rows: &[AvailabilityRow]) ->
         table.push(row);
     }
     text_table(&table, &[])
-}
-
-/// `x` rounded to `digits` significant digits, trailing zeros kept.
-pub(crate) fn significant(x: f64, digits: i32) -> String {
-    if x == 0.0 || !x.is_finite() {
-        return x.to_string();
-    }
-    let mut magnitude = x.abs().log10().floor() as i32;
-    // Rounding can carry into a new digit: 0.99996 becomes 1.00, not 1.000.
-    let decimals = (digits - 1 - magnitude).max(0) as usize;
-    if format!("{x:.decimals$}").parse::<f64>().unwrap().abs() >= 10f64.powi(magnitude + 1) {
-        magnitude += 1;
-    }
-    let decimals = (digits - 1 - magnitude).max(0) as usize;
-    format!("{x:.decimals$}")
 }
 
 /// Writes Pathset_<T>.csv, Mincutset_<T>.csv (if the plan has cuts) and meta.json.
@@ -787,17 +822,7 @@ fn verify(topology: &Path, dir: &Path) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{duration, significant};
-
-    #[test]
-    fn significant_keeps_ten_digits_and_trailing_zeros() {
-        assert_eq!(significant(0.7974173790000001, 10), "0.7974173790");
-        assert_eq!(significant(0.9997999999950029, 10), "0.9998000000");
-        assert_eq!(significant(0.000123456789012, 10), "0.0001234567890");
-        assert_eq!(significant(1.0, 10), "1.000000000");
-        assert_eq!(significant(0.0, 10), "0");
-        assert_eq!(significant(0.99999999999, 10), "1.000000000");
-    }
+    use super::duration;
 
     #[test]
     fn duration_picks_the_unit_and_keeps_three_digits() {

@@ -5,6 +5,7 @@
 pub mod bench;
 #[cfg(feature = "examples")]
 pub mod examples;
+pub mod explain;
 pub mod reference;
 pub mod results;
 pub mod topology;
