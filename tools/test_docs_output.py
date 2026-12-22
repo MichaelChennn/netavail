@@ -47,6 +47,12 @@ class RegenerateTest(unittest.TestCase):
         page = block("", CMD.format("netavail bench x") + "\n1.23 ms")
         self.assertEqual(regenerate({"p": page}, lambda a, c: "other"), {"p": page})
 
+    def test_bars_are_marked_only_on_lines_of_bars(self):
+        page = block(" data-run", CMD.format("netavail expr x 0 1"))
+        out = regenerate({"p": page}, lambda a, c: "  __ _\na_b\n")
+        bar = '<span class="bar">{}</span>'
+        self.assertIn(f"\n  {bar.format('__')} {bar.format('_')}\na_b</pre>", out["p"])
+
     def test_keep_trims_output(self):
         page = block(' data-run data-keep="1,..."', CMD.format("netavail cuts x"))
         out = regenerate({"p": page}, lambda a, c: "a\nb\nc\n")

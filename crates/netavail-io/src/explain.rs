@@ -14,8 +14,31 @@ use crate::results::significant;
 /// Lines of the formula break after this many characters, between two factors.
 const WIDTH: usize = 96;
 
-/// Fills its whole cell, so a bar has no gaps in any font; `_` leaves some.
-const BAR: char = '▁';
+/// Low in its line, so a bar is close to the text under it; see `underlined` for its gaps.
+const BAR: char = '_';
+
+/// The text of `explain` for a terminal: bars become underlined spaces, because many fonts
+/// leave gaps between `_`.
+pub fn underlined(text: &str) -> String {
+    let is_bars = |line: &str| line.contains(BAR) && line.chars().all(|c| c == BAR || c == ' ');
+    let mut out = String::new();
+    for line in text.lines() {
+        if !is_bars(line) {
+            out += line;
+        } else {
+            for (i, part) in line.split(' ').enumerate() {
+                if i > 0 {
+                    out.push(' ');
+                }
+                if !part.is_empty() {
+                    write!(out, "\x1b[4m{}\x1b[24m", " ".repeat(part.len())).unwrap();
+                }
+            }
+        }
+        out.push('\n');
+    }
+    out
+}
 
 /// Shows at most `count` sets and terms; `see_all` tells the reader how to get the rest.
 #[derive(Clone, Copy)]
@@ -236,6 +259,10 @@ impl Writer<'_> {
         out.push_str("   Add up the terms below. No two of them can be true at once.\n\n");
         self.symbols(out);
         out.push('\n');
+        if self.formula.terms.len() > 1 {
+            self.rules(out);
+            out.push('\n');
+        }
         if let SumOf::Unavailability { src, dst } = self.formula.sum {
             let ends = self.names.product(&[src, dst]);
             writeln!(out, "   A = {ends}·(1 - U)\n").unwrap();
@@ -258,9 +285,6 @@ impl Writer<'_> {
             self.term(out, &start, term);
         }
         self.more(out, left, terms.len(), "term", "");
-        if !terms.is_empty() {
-            self.rule(out);
-        }
     }
 
     /// What x, a bar and U mean; a long bar is explained only if the formula has one.
@@ -329,53 +353,27 @@ impl Writer<'_> {
         line.write(out);
     }
 
-    /// How the algorithm gets the terms from the sets.
-    fn rule(&self, out: &mut String) {
-        let split = |out: &mut String, set: char, first: Barred| {
-            writeln!(
-                out,
-                "   Keep the first set. From every other set {set}, take away what the first one covers:\n   \
-                 with a, b, ... the nodes that only the first set has, {set} becomes"
-            )
-            .unwrap();
-            first.write(out);
-            out.push_str("   Then do the same with the sets that are left.\n");
-        };
-        out.push_str("\n   How the terms are made:\n");
-        match (self.sets.kind, self.formula.rule) {
-            (SetKind::Cuts, _) => {
-                let line = Barred::plain("      C·a + C·").bar("a").add("·b + ...");
-                split(out, 'C', line);
-                out.push_str("   Here C means that all nodes of the cut set are down.\n");
-            }
-            (SetKind::Paths, Rule::SplitByNode) => {
-                let line = Barred::plain("      P·").bar("a").add(" + P·a·").bar("b");
-                split(out, 'P', line.add(" + ..."));
-            }
+    /// The identities that turn the sets into the terms.
+    fn rules(&self, out: &mut String) {
+        // `_a·b_` marks a bar over a·b. A cut set is a product of bars, so its complement is 1 - ...
+        let rules = match (self.sets.kind, self.formula.rule) {
+            (SetKind::Cuts, _) => ["_a_·(1 - _a_·_b_) = _a_·b", "1 - _a_·_b_ = a + _a_·b"],
+            (SetKind::Paths, Rule::SplitByNode) => ["a·_a·b_ = a·_b_", "_a·b_ = _a_ + a·_b_"],
             (SetKind::Paths, Rule::NegateEarlierPaths) => {
-                out.push_str(
-                    "   Go through the paths from short to long. Each new path P is up, and every\n   \
-                     earlier path Q is not. Q\\P are the nodes of Q that are not in P:\n",
-                );
-                Barred::plain("      P·")
-                    .bar("Q₁\\P")
-                    .add("·")
-                    .bar("Q₂\\P")
-                    .add("·...")
-                    .write(out);
-                out.push_str("   Two bars that share the nodes S are split into two terms:\n");
-                Barred::plain("      ")
-                    .bar("S·a")
-                    .add("·")
-                    .bar("S·b")
-                    .add(" = ")
-                    .bar("S")
-                    .add(" + S·")
-                    .bar("a")
-                    .add("·")
-                    .bar("b")
-                    .write(out);
+                ["a·_a·b_ = a·_b_", "_a·b_·_a·c_ = _a_ + a·_b_·_c_"]
             }
+        };
+        out.push_str("   Rules used to simplify the terms (a, b, c stand for any nodes):\n");
+        for rule in rules {
+            let mut line = Barred::plain("   ");
+            for (i, part) in rule.split('_').enumerate() {
+                line = if i % 2 == 1 {
+                    line.bar(part)
+                } else {
+                    line.add(part)
+                };
+            }
+            line.write(out);
         }
     }
 
@@ -559,23 +557,20 @@ Availability A of 0 -> 5 in T, computed by path_sdp
    Add up the terms below. No two of them can be true at once.
 
    xᵢ = node i is up
-   ▁▁
+   __
    xᵢ = node i is down
-   ▁▁▁▁▁
+   _____
    x₁·x₃ = node 1 is down, or node 3 is down, or both
 
-   A = x₀·x₁·x₃·x₅
-                   ▁▁▁▁▁
-     + x₀·x₂·x₄·x₅·x₁·x₃
+   Rules used to simplify the terms (a, b, c stand for any nodes):
+     ___     _
+   a·a·b = a·b
+   ___ ___   _     _ _
+   a·b·a·c = a + a·b·c
 
-   How the terms are made:
-   Go through the paths from short to long. Each new path P is up, and every
-   earlier path Q is not. Q\\P are the nodes of Q that are not in P:
-        ▁▁▁▁ ▁▁▁▁
-      P·Q₁\\P·Q₂\\P·...
-   Two bars that share the nodes S are split into two terms:
-      ▁▁▁ ▁▁▁   ▁     ▁ ▁
-      S·a·S·b = S + S·a·b
+   A = x₀·x₁·x₃·x₅
+                   _____
+     + x₀·x₂·x₄·x₅·x₁·x₃
 
 3. Node availability
    pᵢ is the probability that node i is up.
@@ -603,7 +598,18 @@ Availability A of 0 -> 5 in T, computed by path_sdp
         assert!(text.contains("   A = x₀·x₅·(1 - U)\n"));
         assert!(text.contains("   A = 0.9 · 0.9 · (1 - U) = 0.7807590000\n"));
         assert!(text.contains("(1 - 0.9)^2"));
+        assert!(text.contains("   _      _ _    _\n   a·(1 - a·b) = a·b\n"));
+        assert!(text.contains("       _ _       _\n   1 - a·b = a + a·b\n"));
         assert!(text.contains("https://ieeexplore.ieee.org/document/11073792"));
+    }
+
+    #[test]
+    fn terminal_bars_are_underlined_spaces() {
+        let text = "   __ _\n   x₁·a_b\n";
+
+        let shown = underlined(text);
+
+        assert_eq!(shown, "   \x1b[4m  \x1b[24m \x1b[4m \x1b[24m\n   x₁·a_b\n");
     }
 
     /// A formula with short bars only does not explain long ones.
@@ -709,6 +715,6 @@ Availability A of 0 -> 5 in T, computed by path_sdp
             panic!("{out}")
         };
         assert_eq!(bar.chars().count(), text.chars().count());
-        assert!(bar.ends_with("▁▁▁▁▁"));
+        assert!(bar.ends_with("_____"));
     }
 }

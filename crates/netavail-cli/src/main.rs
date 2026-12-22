@@ -4,6 +4,7 @@ mod bench;
 mod examples;
 
 use std::collections::HashMap;
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::OnceLock;
@@ -16,7 +17,7 @@ use netavail_core::control::Cancelled;
 use netavail_core::registry::{self, AlgoInfo};
 use netavail_core::types::{NodeId, SetFamily, SetKind};
 use netavail_core::{Cache, Control, PathAlgorithm, Plan, all_pairs, map_pairs, run_pair_cached};
-use netavail_io::explain::{Limit, explain};
+use netavail_io::explain::{Limit, explain, underlined};
 use netavail_io::reference::{
     check_availability, check_cuts, check_paths, read_availability, read_sets_with, validate_sets,
 };
@@ -620,7 +621,10 @@ fn expr(args: &ExprArgs) -> Result<()> {
         count: 20,
         see_all: "use --out FILE",
     });
-    let text = explain(&topo, pair, avail, cuts, &p, limit, &CtrlC)?;
+    let mut text = explain(&topo, pair, avail, cuts, &p, limit, &CtrlC)?;
+    if args.out.is_none() && std::io::stdout().is_terminal() {
+        text = underlined(&text);
+    }
     write_out(args.out.clone(), &text)
 }
 

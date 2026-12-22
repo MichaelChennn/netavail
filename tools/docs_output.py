@@ -77,7 +77,14 @@ def regenerate(pages, run):
 
 
 def escaped(lines):
-    return [html.escape(line, quote=False) for line in lines]
+    return [bars(html.escape(line, quote=False)) for line in lines]
+
+
+def bars(line):
+    """Mark the bars of `netavail expr`, lines of only `_` and spaces, for docs.css to draw."""
+    if not re.fullmatch(r"[ _]*_[ _]*", line):
+        return line
+    return re.sub("_+", r'<span class="bar">\g<0></span>', line)
 
 
 def main():
