@@ -55,11 +55,11 @@ struct Batch {
     /// Write the result to FILE instead of the terminal, as CSV unless --format says otherwise
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
-    /// How to write the result: text to read, CSV in the reference format, or JSON.
+    /// How to write the result: text to read, CSV in the format of the original C++ tool, or JSON.
     /// Default: text, or csv with --out
     #[arg(long, value_name = "FORMAT")]
     format: Option<Format>,
-    /// Every pair only: how many pairs to compute at once; 0 means one per CPU core
+    /// Only when computing every pair: how many pairs run at the same time; 0 means one per CPU core
     #[arg(long, value_name = "N", default_value_t = 0)]
     threads: usize,
 }
@@ -91,8 +91,8 @@ struct AvailArgs {
     /// Cut set algorithm, used only when --algo works from cut sets (cut_disjoint)
     #[arg(long, value_name = "ID", default_value = "decision_tree")]
     cut_algo: String,
-    /// Node availability, one result per value: a number in [0, 1] for every node,
-    /// or `file` for each node's own `prob` in the topology
+    /// The probability that a node is up, from 0 to 1, for every node; or `file` to use each
+    /// node's own `prob`. Give several, separated by commas, to get one result each
     #[arg(
         long,
         value_name = "P,...",
@@ -138,7 +138,7 @@ enum Command {
     },
     /// Availability: the probability that SRC can reach DST
     Avail(AvailArgs),
-    /// Time algorithms against each other and check that their results agree
+    /// Compare how fast algorithms run, and check that they give the same results
     Bench(bench::BenchArgs),
     /// List the algorithms you can pass to --algo and --cut-algo
     Algorithms,
