@@ -38,9 +38,9 @@
 <main>
 <article class="page">
 <h1>Getting started</h1>
-<p>netavail tells you how likely that two nodes in a network can still reach each other when nodes and links can fail. It finds the minimal path sets and minimal cut sets between the two nodes, then computes the availability from them.</p>
-<p>Install it first: see <a class="ln" href="installation/">Installation</a>. All examples use <a class="ln" href="https://sndlib.put.poznan.pl/nobel-germany.overview.action"><code>Germany_17</code></a>, a network from <a class="ln" href="https://sndlib.put.poznan.pl/">SNDlib</a> that already in netavail. Nodes are given by their id or label. Each command also prints how long it took on its first line.</p>
-<h2 id="one-pair"><a href="#one-pair">Availability of one pair</a></h2>
+<p>netavail tells you how likely two nodes in a network can still reach each other when nodes and links can fail. It finds the minimal path sets and minimal cut sets between the two nodes, then computes the availability from them.</p>
+<p>Install it first: see <a class="ln" href="installation/">Installation</a>. All examples use <a class="ln" href="https://sndlib.put.poznan.pl/nobel-germany.overview.action"><code>Germany_17</code></a>, a network from <a class="ln" href="https://sndlib.put.poznan.pl/">SNDlib</a> that comes with netavail. You can name a node by its id or its label. Each command also prints how long it took, on a line before the result. The examples leave it out.</p>
+<h2 id="one-pair"><a href="#one-pair">Availability</a></h2>
 <p>How likely is node 0 to reach node 16?</p>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16</span>
 p        availability
@@ -48,8 +48,8 @@ p        availability
 0.99     0.9799952847
 0.999    0.9979999950
 0.9999   0.9998000000</pre></div>
-<p class="explain">Each row: if every node is up with probability <code>p</code>, node 0 reaches node 16 with this probability. Pick your own values with <code>--p 0.95,0.995</code>.</p>
-<h2 id="cut-sets"><a href="#cut-sets">Cut sets of one pair</a></h2>
+<p class="explain">Each row: when every node works with probability <code>p</code>, node 0 reaches node 16 with the probability on the right. Pick your own values with <code>--p 0.95,0.995</code>.</p>
+<h2 id="cut-sets"><a href="#cut-sets">Minimal cut sets</a></h2>
 <p>Which groups of nodes cut node 0 off from node 16?</p>
 <div class="code" data-run data-keep="4,...,1"><pre><span class="c"><span class="p">$ </span>netavail cuts Germany_17 0 16</span>
 [0]
@@ -59,7 +59,7 @@ p        availability
 ...
 10 cut sets</pre></div>
 <p class="explain">Each line is one minimal cut set: if all nodes in it fail, node 0 can't reach node 16. <code>[0]</code> and <code>[16]</code> are the two end nodes themselves. <code>paths</code> works the same way and lists the minimal path sets.</p>
-<h2 id="every-pair"><a href="#every-pair">Every pair, saved as CSV</a></h2>
+<h2 id="every-pair"><a href="#every-pair">Export as CSV</a></h2>
 <p>Leave out the two nodes to compute every pair:</p>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 --out availability.csv</span></pre></div>
 <p><code>availability.csv</code> then has one row per pair and one column per <code>p</code>:</p>
@@ -67,10 +67,10 @@ p        availability
 0,1,0.806682969,0.9800951965347906,0.998000995019965,0.9998000099950021
 0,2,0.81,0.9801,0.998001,0.9998000100000001</pre></div>
 <h2 id="formats"><a href="#formats">Text, CSV or JSON</a></h2>
-<p><code>paths</code>, <code>cuts</code> and <code>avail</code> take <code>--format text</code>, <code>csv</code> or <code>json</code>. The result goes to the terminal, or to the file given with <code>--out</code>. Without <code>--format</code>, you get text in the terminal and CSV with <code>--out</code>. JSON looks the same for one pair and for every pair, and keeps the full precision:</p>
+<p><code>paths</code>, <code>cuts</code> and <code>avail</code> take <code>--format text</code>, <code>csv</code> or <code>json</code>. The result goes to the terminal, or to the file given with <code>--out</code>. Without <code>--format</code>, you get text in the terminal and CSV with <code>--out</code>. JSON has the same shape for one pair and for every pair, and keeps every digit:</p>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16 --p 0.9,0.99 --format json</span>
 {"topology":"Germany_17","kind":"avail","algo":"path_sdp","cut_algo":null,"p":[0.9,0.99],"link_prob":null,"pairs":[{"src":"0","dst":"16","availability":[0.7974173790000001,0.9799952847497309]}]}</pre></div>
-<h2 id="your-own-topology"><a href="#your-own-topology">Your own topology</a></h2>
+<h2 id="your-own-topology"><a href="#your-own-topology">Topology</a></h2>
 <p>Write your network as a JSON file and pass its path instead of a name:</p>
 <div class="code" data-file="tiny.json"><pre>{
   "name": "tiny",
