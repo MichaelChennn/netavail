@@ -37,9 +37,10 @@ main{min-width:0;padding:40px 24px 0}
 .brand .sub{font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.24em;text-transform:uppercase;opacity:.6}
 .nav-h{margin:0 0 10px;font-family:var(--f-mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .nav+.nav-h{margin-top:28px}
-.theme{margin-top:auto;align-self:flex-start;width:28px;height:28px;padding:5px;border:0;background:none;color:var(--ink);opacity:.35;cursor:pointer;transition:opacity .2s}
-.theme:hover{opacity:1}
-.theme svg{display:block}
+.tools{margin-top:auto;display:flex;align-items:center;gap:8px}
+.tools a,.theme{display:block;width:28px;height:28px;padding:5px;border:0;background:none;color:var(--ink);opacity:.35;cursor:pointer;transition:opacity .2s}
+.tools a:hover,.theme:hover{opacity:1}
+.tools svg{display:block}
 :root[data-theme="dark"] .theme .moon,:root:not([data-theme="dark"]) .theme .sun{display:none}
 .menu{display:none}
 
@@ -59,7 +60,10 @@ main{min-width:0;padding:40px 24px 0}
 .side .nav>li>a{color:var(--ink-2)}
 .side .nav>li>a[aria-current]{color:var(--ink);font-weight:600}
 .side .nav ol{font-size:var(--fs-toc)}
-.side .ext a::after{content:" ↗";opacity:.5}
+/* the left nav has no ticks: weight and colour mark the current page */
+.side .nav a{padding-left:0}
+.side .nav a::before{display:none}
+.side .nav ol{margin-left:12px}
 .nav .cmd{font-family:var(--f-mono);font-size:.93em}
 
 /* ========== content ========== */
@@ -138,7 +142,7 @@ footer svg{display:block}
   .grid{display:block}
   .side{position:relative;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:20px 16px 0}
   .brand{margin:0;flex:1}
-  .theme{margin:0}
+  .tools{margin:0}
   .menu{display:block;margin-right:6px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--r-row);background:none;font:inherit;font-size:var(--fs-s);color:var(--ink);cursor:pointer}
   .side>.nav-h,.side>.nav{display:none;flex-basis:100%}
   .side.open>.nav-h,.side.open>.nav{display:block}
