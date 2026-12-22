@@ -96,7 +96,7 @@
 </dl>
 <h3 id="paths-examples"><a href="#paths-examples">Examples</a></h3>
 <p>The path sets of one pair:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16</span>
 <span class="e">Germany_17: 1 pair in 58.3 µs</span>
 [0, 13, 1, 5, 9, 16]
 [0, 14, 9, 16]
@@ -104,7 +104,7 @@
 [0, 2, 12, 16]
 4 path sets</pre></div>
 <p>The same as JSON, for a script to read:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16 --format json</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail paths Germany_17 0 16 --format json</span>
 {"topology":"Germany_17","kind":"paths","algo":"dfs","pairs":[{"src":"0","dst":"16","sets":[["0","13","1","5","9","16"],["0","14","9","16"],["0","14","12","16"],["0","2","12","16"]]}]}</pre></div>
 </section>
 <section class="cmd-sec">
@@ -137,7 +137,7 @@
 </dl>
 <h3 id="cuts-examples"><a href="#cuts-examples">Examples</a></h3>
 <p>The cut sets of one pair. <code>[0]</code> and <code>[16]</code> are the two end nodes themselves:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail cuts Germany_17 0 16</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail cuts Germany_17 0 16</span>
 <span class="e">Germany_17: 1 pair in 24.9 µs</span>
 [0]
 [16]
@@ -191,13 +191,13 @@
 </dl>
 <h3 id="avail-examples"><a href="#avail-examples">Examples</a></h3>
 <p>One pair, with your own values of <code>p</code>:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16 --p 0.95,0.995</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17 0 16 --p 0.95,0.995</span>
 <span class="e">Germany_17: 1 pair in 91.8 µs</span>
 p        availability
 0.95     0.8995404480
 0.995    0.9899993930</pre></div>
 <p>Every pair:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17</span>
+<div class="code" data-run data-keep="4,..."><pre><span class="c"><span class="p">$ </span>netavail avail Germany_17</span>
 <span class="e">Germany_17: 136 pairs in 2.18 ms</span>
 pair      0.9           0.99          0.999         0.9999
 0 -&gt; 1    0.8066829690  0.9800951965  0.9980009950  0.9998000100
@@ -205,7 +205,7 @@ pair      0.9           0.99          0.999         0.9999
 0 -&gt; 3    0.7791587721  0.9797090461  0.9979970090  0.9997999700
 ...</pre></div>
 <p>Each node's and link's own <code>prob</code> from a topology file (see <a class="ln" href="../#your-own-topology">Your own topology</a>):</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail avail tiny.json Berlin c --p file --link-prob file</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail avail tiny.json Berlin c --p file --link-prob file</span>
 p        availability
 file     0.9395595000</pre></div>
 </section>
@@ -261,7 +261,7 @@ path_product   cuts       1.09     0.310    0.777           -            -  same
 <dd><p>Print help.</p></dd>
 </dl>
 <h3 id="algorithms-examples"><a href="#algorithms-examples">Examples</a></h3>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail algorithms</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail algorithms</span>
 kind   id                 name                ver  old names           summary
 paths  dfs                DFS                   1  minimalpaths        Enumerate chordless paths by depth-first search
 cuts   decision_tree      Decision tree         1  cnf_tree            Split the path CNF on the most common node and multiply out the branches
@@ -286,7 +286,7 @@ avail  path_sdp_parallel  SDP (parallel)        1                      SDP with 
 <dd><p>Print help.</p></dd>
 </dl>
 <h3 id="topologies-examples"><a href="#topologies-examples">Examples</a></h3>
-<div class="code"><pre><span class="c"><span class="p">$ </span>netavail topologies</span>
+<div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail topologies</span>
 name         nodes  edges  source
 Abilene         11     14  Topology Zoo
 Austria_24      24     50  PhyNWInfo
