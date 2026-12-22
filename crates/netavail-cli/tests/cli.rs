@@ -871,3 +871,44 @@ fn avail_format_csv_and_text_follow_the_flag() {
         stdout(&netavail(&args))
     );
 }
+
+#[test]
+fn expr_ends_with_the_availability_that_avail_prints() {
+    let pair = ["Germany_17", "0", "16", "--p", "0.99"];
+    let avail = stdout(&netavail(&[&["avail"][..], &pair].concat()));
+    let expected = avail.lines().last().unwrap().split_whitespace().last();
+
+    for algo in ["path_sdp", "path_sdp_parallel", "path_disjoint", "mcs"] {
+        let out = netavail(&[&["expr"][..], &pair, &["--algo", algo]].concat());
+
+        assert!(out.status.success(), "{algo}");
+        let text = stdout(&out);
+        let a = text.lines().rfind(|l| l.starts_with("   A = ")).unwrap();
+        assert_eq!(a.split_whitespace().last(), expected, "{algo}");
+    }
+}
+
+#[test]
+fn expr_writes_every_term_with_out_and_twenty_to_the_terminal() {
+    let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("expr.txt");
+    let args = ["expr", "Abilene", "0", "5", "--algo", "cut_disjoint"];
+
+    let terminal = stdout(&netavail(&args));
+    let out = netavail(&[&args[..], &["--out", file.to_str().unwrap()]].concat());
+
+    assert!(out.status.success());
+    assert!(terminal.contains("   ... 3 more terms; use --out FILE to see all 23\n"));
+    let full = std::fs::read_to_string(file).unwrap();
+    assert!(!full.contains(" more term"));
+    assert!(full.lines().count() > terminal.lines().count());
+}
+
+#[test]
+fn expr_rejects_unknown_and_equal_nodes() {
+    for (dst, message) in [("99", "no node"), ("0", "same node")] {
+        let out = netavail(&["expr", "Abilene", "0", dst]);
+
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains(message));
+    }
+}

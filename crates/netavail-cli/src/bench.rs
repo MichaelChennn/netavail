@@ -74,7 +74,7 @@ fn describe(v: &Verdict, pairs: &[(NodeId, NodeId)], ids: &[&str]) -> String {
 fn ms(v: Option<f64>) -> String {
     match v {
         None => "-".to_string(),
-        Some(v) => crate::significant(v, 3),
+        Some(v) => netavail_io::results::significant(v, 3),
     }
 }
 
