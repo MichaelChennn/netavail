@@ -6,6 +6,8 @@ build-backend = "maturin"
 name = "netavail"
 description = "Path sets, cut sets and availability of network topologies"
 readme = "README.md"
+# The ported parts stay under MIT; the LICENSE file comes from Cargo.toml
+license = "LicenseRef-MITNC-1.1 AND MIT"
 requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
