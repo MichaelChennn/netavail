@@ -6,7 +6,7 @@ message: >-
   section of the README).
 title: netavail
 type: software
-license-url: "https://github.com/the-shop/mitnc/blob/main/LICENSE"
+license-url: "https://github.com/the-shop/mitnc/blob/v1.1/LICENSE"
 repository-code: "https://github.com/MichaelChennn/netavail"
 authors:
   - family-names: Chen

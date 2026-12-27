@@ -47,5 +47,5 @@ The first argument can also be the path of a
 
 ## License
 
-[MIT + NO CLAUDE (MITNC-1.0)](https://github.com/MichaelChennn/netavail/blob/main/LICENSE):
+[MIT + No Capture License (MITNC-1.1)](https://github.com/MichaelChennn/netavail/blob/main/LICENSE):
 source-available, not OSI open source.
