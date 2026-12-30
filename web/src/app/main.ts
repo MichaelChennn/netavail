@@ -16,6 +16,7 @@ import { button, icon } from "./dom";
 import { createEngine, spawn, threads } from "./engine";
 import { clickNode, validPair, type Pair } from "./input";
 import { createHistory, stored } from "./history";
+import { isolate } from "./isolate";
 import { job } from "./job";
 import { createLine, LINE } from "./line";
 import { createList } from "./list";
@@ -479,16 +480,18 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
 $("#docs").append(icon("docs"));
 $("#github").append(icon("github"));
 shut.append(icon("up"));
-try {
-  const pool = new Pool(spawn, threads());
-  const [topologies, { algorithms }] = await Promise.all([
-    loadTopologies(),
-    pool.algorithms(),
-    // The names are measured, so their font has to be there first
-    document.fonts.load('650 14px "Overpass Variable"').catch(() => {}),
-  ]);
-  start(topologies, algorithms, pool);
-} catch (e) {
-  console.error(e);
-  $("#gallery").textContent = "The page could not be loaded. Reload it to try again.";
+if (!(await isolate())) {
+  try {
+    const pool = new Pool(spawn, threads());
+    const [topologies, { algorithms }] = await Promise.all([
+      loadTopologies(),
+      pool.algorithms(),
+      // The names are measured, so their font has to be there first
+      document.fonts.load('650 14px "Overpass Variable"').catch(() => {}),
+    ]);
+    start(topologies, algorithms, pool);
+  } catch (e) {
+    console.error(e);
+    $("#gallery").textContent = "The page could not be loaded. Reload it to try again.";
+  }
 }
