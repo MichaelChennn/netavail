@@ -6,11 +6,12 @@ import { button, icon, span } from "./dom";
 import { setEnd, type Pair } from "./input";
 import { closePanel, listKeys, opener, togglePanel } from "./panel";
 import { ownCount, type Of } from "./probs";
-import { complete, KINDS, stops, type Choice, type Kind } from "./route";
+import { complete, KINDS, plan, RESULTS, stops, type Choice, type Kind } from "./route";
 import * as settings from "./settings";
 import { field, TITLES, type ProbHost } from "./table";
 
-const RESULTS: Record<Kind, string> = { paths: "Minimal path sets", cuts: "Minimal cut sets", availability: "Availability" };
+/// Its height when it is open; matches #line in line.css
+export const LINE = 104;
 const ENDS = { from: "From", to: "To" } as const;
 type End = keyof typeof ENDS;
 const PRESETS: Record<Of, number[]> = { node: [0.9, 0.99, 0.999, 0.9999], link: [0.99, 0.999, 0.9999, 1] };
@@ -24,8 +25,8 @@ export type LineHost = ProbHost & {
   setPair(pair: Pair): void;
   /// Opens the table of single p's.
   openTable(): void;
-  /// Something else gets computed.
-  goal(): void;
+  /// Other algorithms were chosen; with `goal`, something else gets computed.
+  chosen(goal: boolean): void;
 };
 
 /// `list`: what the engine has; it decides which stations there are to choose from.
@@ -224,12 +225,16 @@ export function createLine(root: HTMLElement, list: AlgorithmInfo[], host: LineH
     togglePanel({ by: el, cell, body, first: items.find((i) => i.getAttribute("aria-pressed") === "true") ?? items[0] });
   }
 
-  function choose(next: Choice) {
-    const before = choice.goal;
+  function set(next: Choice) {
     choice = next;
     settings.choice.set(choice);
     updateStops();
-    if (choice.goal !== before) host.goal();
+  }
+
+  function choose(next: Choice) {
+    const before = choice.goal;
+    set(next);
+    host.chosen(choice.goal !== before);
   }
 
   // The line goes from one sign to the other, however wide they get
@@ -245,6 +250,15 @@ export function createLine(root: HTMLElement, list: AlgorithmInfo[], host: LineH
   root.replaceChildren(track);
 
   return {
+    track,
+    /// What the choices make of a run.
+    chosen: () => ({
+      choice,
+      plan: plan(list, choice),
+      steps: stops(list, choice).map((kind) => ({ kind, name: list.find((a) => a.id === choice[kind])!.name })),
+    }),
+    /// Brings back the algorithms of an earlier run.
+    set: (next: Choice) => set(complete(list, next)),
     updatePair,
     updateP,
     /// The panel for choosing the pair is open.

@@ -67,3 +67,20 @@
 .acts > :hover { background: #333; }
 .acts > :last-child { margin-left: auto; }
 .acts > :focus-visible { outline: 2px solid var(--sign); outline-offset: -2px; }
+
+/* A set on the map: a path goes through in green, a cut stops everything in red */
+.cross { display: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.shows-path .line { stroke: #ccc; }
+.shows-path .node:not(.in) .dot { stroke: #aaa; }
+#stage.shows-path .node:not(.in, .end) text { fill: #888; }
+#stage .edge.in .casing { stroke: var(--ink); }
+#stage .edge.in .line { stroke: var(--go); }
+#stage .node.in .dot { fill: var(--go); }
+#stage .node.no .dot { fill: var(--no); }
+#stage .edge.dead .line { stroke: #bbb; stroke-dasharray: .1 calc(var(--link) * 1.8); }
+#stage .edge.no .casing { stroke: var(--ground); }
+#stage .edge.no .line { stroke: var(--no); stroke-dasharray: .1 calc(var(--link) * 1.8); }
+.named .no:not(.end) .cross { display: inline; }
+.named .no:not(.end) .dot { r: calc(var(--r) + 3px); }
+#stage .node:is(.in, .no) .letter, #stage:not(.named) .node:is(.in, .no):not(.end) text:not(.own-p) { fill: #fff; }
+#stage:not(.named) .node.end:is(.in, .no) > text:not(.own-p) { fill: #fff; }

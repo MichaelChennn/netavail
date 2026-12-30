@@ -5,3 +5,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--ground); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
 .icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+
+/* An icon and its number. The font sits high in its line: the text moves down, the icon stays */
+.fig { display: flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fig .t { padding-top: .17em; line-height: 1; }
+.fig .icon { font-size: 1.05em; }

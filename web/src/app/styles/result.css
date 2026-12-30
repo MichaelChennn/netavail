@@ -1,0 +1,81 @@
+/* The result of a pair, at the bottom */
+#result { position: fixed; left: 288px; right: 0; bottom: 0; height: var(--foot, 0px); display: flex; background: var(--ground); border-top: 3.5px solid var(--ink); visibility: hidden; }
+.folded #result { left: 72px; }
+#result.shown { visibility: visible; }
+#result.folded-down { border: 0; }
+#result.folded-down > :not(.pull) { display: none; }
+#result.stale > :not(.pull) { opacity: .25; pointer-events: none; }
+.pull { position: absolute; z-index: 2; bottom: 100%; left: 50%; width: 56px; height: 28px; margin-left: -28px; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 16px; cursor: ns-resize; touch-action: none; }
+.pull:hover { background: #333; }
+.pull:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+.pull-edge { position: absolute; z-index: 1; left: 0; right: 0; top: -7px; height: 12px; cursor: ns-resize; touch-action: none; }
+
+/* Its numbers */
+.side { flex: none; width: 272px; display: flex; flex-direction: column; background: var(--ink); color: #fff; }
+.side > * { flex: none; }
+.big { display: block; padding: 20px 18px 10px; font-size: 34px; line-height: 1; font-weight: 800; color: var(--sign); font-variant-numeric: tabular-nums; }
+.big:empty { padding: 16px 0 0; }
+.times { padding: 0 18px 12px; font-size: 15px; font-weight: 600; }
+.time { display: flex; height: 21px; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.time .name { padding: 0; }
+.time.sum { font-weight: 800; }
+.side .time:not(.sum) { color: #bbb; }
+.side .tabs { display: block; height: auto; margin-top: auto; }
+.tab { position: relative; display: block; height: 44px; }
+.tab > button:first-child { width: 100%; height: 100%; padding: 0 0 0 18px; justify-content: flex-start; gap: 8px; font-size: 16px; white-space: nowrap; }
+.tab .icon { font-size: 17px; }
+/* Both counts start at the same place, in a box of their own */
+.tab .kind { flex: none; width: 133px; padding-top: 3px; text-align: left; }
+.tab .count { flex: none; min-width: 28px; padding: 3px 7px 0; background: #3a3a3a; font-size: 14px; line-height: 19px; text-align: center; }
+.tab [aria-pressed="true"] .count { background: var(--ink); color: var(--sign); }
+.tab .info { position: absolute; right: 7px; top: 10px; }
+.tab > [aria-pressed="true"] + .info { color: var(--ink); }
+.tab .info:hover { background: none !important; }
+
+/* Its sets, a line for each */
+.body { position: relative; flex: 1; min-width: 0; display: flex; }
+#result .rows { min-width: 0; padding: 0; overflow: auto; scrollbar-gutter: auto; scrollbar-color: #999 transparent; }
+.rows:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.space { position: relative; display: block; }
+.set { position: absolute; left: 0; right: 0; height: var(--row); display: flex; align-items: center; cursor: pointer; }
+.set:hover { background: #f1f1f1; }
+.set[aria-selected="true"] { background: #fff3b0; }
+.set[aria-selected="true"] .halt::before, .set[aria-selected="true"] .halt::after { background: var(--go); }
+.nr { flex: none; width: 56px; padding: 3px 12px 0 0; text-align: right; font-size: 13px; font-weight: 700; color: #888; font-variant-numeric: tabular-nums; }
+.stops { display: flex; }
+.halt { position: relative; width: var(--node); height: 40px; }
+.halt::before, .halt::after { box-sizing: border-box; }
+.halt::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 6px; background: var(--ink); }
+.halt:first-child::before { left: 50%; }
+.halt:last-child::before { right: 50%; }
+.halt::after { content: ""; position: absolute; left: 50%; top: 4px; width: 16px; height: 16px; margin-left: -8px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+.halt-name { position: absolute; z-index: 1; top: 24px; left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 16px; font-weight: 650; white-space: nowrap; }
+.over-link { width: calc(var(--node) * 2); }
+.cut-sets .halt::before { display: none; }
+.cut-sets .set .halt::after { background: var(--no) !important; }
+/* A link in a cut set is a piece of line, not a station */
+.cut-sets .set .over-link::after { width: 28px; height: 8px; top: 8px; margin-left: -14px; border: 0; border-radius: 0; }
+/* Numbers fit into the stations, so the rows get closer */
+.numbers .halt { height: 28px; }
+.numbers .halt::before { top: 11px; }
+.numbers .halt::after { top: 0; width: 28px; height: 28px; margin-left: -14px; }
+.numbers .halt-name { top: 7px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.numbers .set[aria-selected="true"] .halt-name, .numbers.cut-sets .halt:not(.over-link) .halt-name { color: #fff; }
+.numbers.cut-sets .set .over-link::after { top: 21px; height: 5px; }
+.numbers.cut-sets .set[aria-selected="true"] .over-link .halt-name { color: var(--ink); }
+.numbers.cut-sets .over-link .halt-name { top: 2px; }
+
+/* Where the sets will be: computing them again took long, or is under way */
+.wait { position: absolute; inset: 0; display: none; place-items: center; }
+.waiting .wait { display: grid; }
+.wait button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; background: var(--sign); border: 3.5px solid var(--ink); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wait button:hover { background: #fff; }
+.wait button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wait .t { padding-top: .17em; line-height: 1; }
+.failed { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.wait .again { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.again .ring-dot { width: 22px; height: 22px; margin: 0; background: conic-gradient(var(--sign) 100deg, #ddd 0); box-shadow: 0 0 0 1.5px var(--ink); }
+.again .ring-dot::after { inset: 5px; background: #fff; box-shadow: 0 0 0 1.5px var(--ink); }
+.again .t { padding-top: .17em; line-height: 1; }
+.again .before { margin-left: -4px; color: #888; }
+.again button { margin-left: 6px; }

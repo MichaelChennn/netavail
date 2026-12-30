@@ -33,3 +33,6 @@
 .row button:focus-visible { outline: 2px solid var(--sign); }
 
 @media (prefers-reduced-motion: reduce) { #table, #flap { transition: none; } }
+
+/* A run on its way keeps what it was given */
+.running #table > * { opacity: .5; }

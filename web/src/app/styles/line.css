@@ -78,9 +78,40 @@ html:not(.lined) #play { transition-delay: 0s; }
 #line { container-type: inline-size; }
 @container (max-width: 900px) {
   .cell:not(.end-cell, .off) { width: 124px; }
-  .label, .p, .about { font-size: 14px; }
+  .label, .p, .status, .about { font-size: 14px; }
   .sign { font-size: 15px; gap: 7px; padding: 0 9px; }
   .sign .one { max-width: 66px; }
   .goal .sign .one { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cell, #line, #play { transition: none; } #play:hover .board { animation: none; } }
+
+/* The run button. During a run the line fills up; a single pair sends a train along it */
+.run { position: relative; margin-top: 18px; }
+.run button { display: grid; place-items: center; width: 48px; height: 36px; background: var(--sign); border: 3.5px solid var(--ink); font-size: 18px; }
+.run button:not(:disabled):hover { background: #fff; }
+.run button.busy { background: var(--ink); color: var(--sign); }
+.run button.busy:hover { background: #333; }
+.run button:disabled { background: #fff; color: #aaa; cursor: default; }
+.run button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.status { position: absolute; top: 43px; left: 4px; display: flex; align-items: center; gap: 4px; height: 20px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.status .icon { stroke-width: 2.4; font-size: 14px; }
+.track.busy::before { background-size: calc(var(--done) * 100%) 100%; transition: background-size .2s; }
+.track.waits::before { background: repeating-linear-gradient(90deg, #ccc 0 6px, #fff 6px 12px); }
+.track.some::before { animation: train 1.6s linear infinite; }
+@keyframes train { from { background-position: -33.4% 0; } to { background-position: 133.4% 0; } }
+.track.busy :is(.sign, .p) > .icon:last-child, .track.busy .label .icon { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .track.some::before { animation: none; } }
+
+/* The word before a long run */
+.run .is-long { width: 40px; height: 22px; background: none; border: 0; font-size: 17px; }
+.run .is-long:not(:disabled):hover, .run .is-long[aria-expanded="true"] { background: var(--sign); }
+.run .warn { left: auto; right: -20px; top: 70px; transform: none; width: 330px; padding: 16px 18px 18px; z-index: 5; font-size: 15px; line-height: 20px; font-weight: 600; }
+.head-line { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-size: 18px; font-weight: 800; color: var(--sign); }
+.head-line span { padding-top: 3px; }
+.why { display: flex; gap: 11px; padding: 5px 0; color: #ddd; }
+.why .icon { flex: none; }
+.warn label { display: flex; align-items: center; gap: 10px; margin: 12px 0 14px; cursor: pointer; }
+.warn input { width: 18px; height: 18px; margin: -3px 0 0; accent-color: var(--sign); }
+.run .warn .go-on { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 42px; padding: 0; border: 0; color: var(--ink); background: var(--sign); font-size: 17px; font-weight: 800; }
+.run .warn .go-on:hover, .run .warn .go-on:focus-visible { background: #fff; }
+.go-on .t { padding-top: .17em; line-height: 1; }
