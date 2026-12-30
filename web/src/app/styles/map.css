@@ -1,0 +1,45 @@
+/* The map, its tools, and where it is from */
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#stage.dragging, #stage.dragging .node { cursor: grabbing; }
+#stage text { font-family: var(--font); fill: var(--ink); pointer-events: none; user-select: none; }
+.edge line { stroke-linecap: round; }
+.casing { stroke: var(--ground); stroke-width: calc(var(--link) + 5px); }
+.line { stroke: var(--ink); stroke-width: var(--link); }
+.edge.on .casing { stroke: var(--ink); }
+.edge.on .line { stroke: var(--sign); }
+.node { cursor: pointer; }
+.hit { fill: transparent; }
+.dot { fill: var(--ground); stroke: var(--ink); stroke-width: 3.5; }
+.near .dot { fill: var(--sign); }
+.on .dot { fill: var(--ink); }
+.node text { font-size: var(--id); font-weight: 750; transform: translateY(1px); }
+#stage:not(.named) .on:not(.end) text { fill: #fff; }
+
+/* Place names sit beside their station, clear of the lines */
+.named .node text { font-size: var(--city); font-weight: 650; paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
+.named .crowded { display: none; }
+.named .near .crowded { display: inline; }
+.named .on text { font-weight: 800; }
+
+/* Tools */
+#tools { position: fixed; right: 20px; bottom: calc(var(--foot, 0px) + 20px); display: flex; flex-direction: column; background: var(--ink); color: #fff; }
+#tools button { width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; }
+#tools button:hover { background: #333; }
+#tools button:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+
+#tools .numbers { font-size: 15px; font-weight: 800; padding-top: 3px; }
+
+/* Where the map is from */
+#source { position: fixed; left: 308px; bottom: calc(var(--foot, 0px) + 18px); }
+.folded #source { left: 92px; }
+.tag { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 9px; margin-left: -9px; color: #666; font-size: 15px; font-weight: 700; }
+.tag:hover, .tag[aria-expanded="true"] { background: var(--ink); color: #fff; }
+.tag .t, .acts .t { padding-top: .17em; line-height: 1; }
+.from-card { display: block; width: 330px; margin: 0 0 8px -9px; background: #fff; border: 3.5px solid var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; }
+.from-card .title { display: block; padding: 14px 16px 2px; margin-bottom: 3px; font-size: 17px; font-weight: 800; }
+.cite { display: block; padding: 0 16px 14px; }
+.acts { display: flex; background: var(--ink); color: #fff; }
+.acts > * { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; font-size: 15px; font-weight: 700; color: inherit; text-decoration: none; }
+.acts > :hover { background: #333; }
+.acts > :last-child { margin-left: auto; }
+.acts > :focus-visible { outline: 2px solid var(--sign); outline-offset: -2px; }
