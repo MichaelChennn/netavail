@@ -30,6 +30,9 @@ export const reportOf = (r: PairReport, steps: Asked["steps"]): Report => {
 
 export const isAll = (run: Run) => run.pair.from === undefined;
 export const stepsOf = (run: Run, r: Report): Step[] => run.steps.map(({ name }, i) => ({ name, ms: r.ms[i] }));
+/// The steps that some pairs had in the cache, and how many pairs those are.
+export const cachedSteps = (run: Run) =>
+  run.steps.map(({ name }, i) => ({ name, pairs: run.reports.filter((r) => r.ms[i] === undefined).length })).filter((s) => s.pairs);
 export const took = (r: Report) => r.ms.reduce<number>((sum, ms) => sum + (ms ?? 0), 0);
 /// Every kind of set the run went through
 export const kindsOf = (run: Run): SetKind[] => (run.plan.cuts ? ["paths", "cuts"] : ["paths"]);

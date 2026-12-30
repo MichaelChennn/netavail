@@ -13,6 +13,8 @@ button.big { padding-top: 22px; text-align: left; }
 .side .times > .time:is(.of-all, .of-pair) { height: auto; min-height: 24px; align-items: flex-start; line-height: 18px; }
 .side .times > .of-pair { color: #fff; font-weight: 800; }
 :is(.of-all, .of-pair) .name { display: flex; align-items: center; gap: 7px; white-space: normal; overflow: visible; }
+/* Under the pairs, clear of their icon */
+.of-cache { padding-left: 21px; }
 .of-all .icon { font-size: 14px; margin-top: -3px; }
 :is(.of-all, .of-pair) .ms { white-space: nowrap; }
 

@@ -5,7 +5,7 @@ import { button, fig, icon, span, svg } from "./dom";
 import { advice, failMark } from "./failed";
 import { clickNode, type Pair } from "./input";
 import { RESULTS, type Kind } from "./route";
-import { brief, countAll, find, kindsOf, short, took, weakest, type Report, type Run } from "./runs";
+import { brief, cachedSteps, countAll, find, kindsOf, short, took, weakest, type Report, type Run } from "./runs";
 import { availabilityText } from "./sets";
 import * as settings from "./settings";
 import type { Look } from "./settings";
@@ -131,7 +131,9 @@ export function createPairs(host: PairsHost) {
       return span("tab", el);
     };
     const all = span("time of-all", span("name", icon("all"), span("t", `${part} pairs`), ...(run.error ? [failMark("", () => advice(run, [], true))] : [])), span("ms", duration(run.ms)));
-    side.replaceChildren(big, span("times", all, pairTime), span("tabs", ...kinds().map(tab)));
+    const cached = cachedSteps(run).map(({ name, pairs }) =>
+      span("time of-cache", span("name", name), span("ms", pairs === reports.length ? "cached" : `cached ${pairs}/${reports.length}`)));
+    side.replaceChildren(big, span("times", all, ...cached, pairTime), span("tabs", ...kinds().map(tab)));
   }
 
   const looks = () =>
