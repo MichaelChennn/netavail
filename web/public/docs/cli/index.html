@@ -287,6 +287,18 @@ Availability A of 0 -&gt; 16 in Germany_17, computed by path_sdp
    A = 0.7974173790
 
 
+Nodes
+    0 = Berlin
+    1 = Bremen
+    2 = Leipzig
+    5 = Norden
+    9 = Dortmund
+   12 = Frankfurt
+   13 = Hamburg
+   14 = Hannover
+   16 = Cologne
+
+
 Paper
    S. Janardhanan, Y. Chen, W. Kellerer, C. Mas-Machuca, "Leveraging Minimal Path Sets for Reliability Block Diagram Evaluation", IEEE FNWF, 2025
    https://ieeexplore.ieee.org/document/11317672</pre></div>
@@ -371,26 +383,27 @@ avail  path_sdp_parallel  SDP (parallel)        1                      SDP with 
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail topologies</span>
 name         nodes  edges  source
 Abilene         11     14  Topology Zoo
-Austria_24      24     50  PhyNWInfo
+Austria_24      24     50  SNDlib
+brain          161    166  SNDlib
 dfn-bwin        10     45  SNDlib
 Germany_17      17     26  SNDlib
 Germany_50      50     88  SNDlib
 HiberniaUk      13     13  Topology Zoo
-india35         35     80  PhyNWInfo
-janos-us-ca     39     61  PhyNWInfo
+india35         35     80  SNDlib
+janos-us-ca     39     61  SNDlib
 Nobel_EU        28     41  SNDlib
-Norway          27     51  PhyNWInfo
-pioro40         40     89  PhyNWInfo
+Norway          27     51  SNDlib
+pioro40         40     89  SNDlib
 polska          12     18  SNDlib
-Spain           17     28  PhyNWInfo
-Sweden          25     29  PhyNWInfo
-USA_26          26     42  PhyNWInfo
+Spain           17     28  Topology Zoo
+Sweden          25     29  Topology Zoo
+ta2             65    108  SNDlib
+USA_26          26     42  SNDlib
 zib54           54     80  SNDlib
 
 Sources:
   SNDlib        S. Orlowski et al., "SNDlib 1.0—Survivable Network Design Library", Networks 55(3), 2010
   Topology Zoo  S. Knight et al., "The Internet Topology Zoo", IEEE JSAC 29(9), 2011
-  PhyNWInfo     S. K. Patri, Physical Network Information, github.com/SaiPatri/PhyNWInfo
 
 Use a name in place of a topology file, e.g. `netavail cuts Germany_17 0 16`.</pre></div>
 </section>

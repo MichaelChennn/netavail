@@ -1,5 +1,6 @@
 //! Example topologies built into the program, copied from `web/public/topologies`.
-//! Sources follow Table I of the Fast-MCS paper (arXiv:2602.16686).
+//! Each source is where the topology was first published; `tools/topology_coordinates.py`
+//! checks the files against it.
 
 use crate::Topology;
 
@@ -7,17 +8,15 @@ use crate::Topology;
 pub enum Source {
     Sndlib,
     TopologyZoo,
-    PhyNwInfo,
 }
 
 impl Source {
-    pub const ALL: [Source; 3] = [Source::Sndlib, Source::TopologyZoo, Source::PhyNwInfo];
+    pub const ALL: [Source; 2] = [Source::Sndlib, Source::TopologyZoo];
 
     pub fn name(self) -> &'static str {
         match self {
             Source::Sndlib => "SNDlib",
             Source::TopologyZoo => "Topology Zoo",
-            Source::PhyNwInfo => "PhyNWInfo",
         }
     }
 
@@ -29,9 +28,6 @@ impl Source {
             }
             Source::TopologyZoo => {
                 "S. Knight et al., \"The Internet Topology Zoo\", IEEE JSAC 29(9), 2011"
-            }
-            Source::PhyNwInfo => {
-                "S. K. Patri, Physical Network Information, github.com/SaiPatri/PhyNWInfo"
             }
         }
     }
@@ -54,22 +50,24 @@ macro_rules! example {
 }
 
 /// In the order of `index.json`.
-pub const EXAMPLES: [Example; 16] = [
+pub const EXAMPLES: [Example; 18] = [
     example!("Abilene", TopologyZoo),
-    example!("Austria_24", PhyNwInfo),
+    example!("Austria_24", Sndlib),
+    example!("brain", Sndlib),
     example!("dfn-bwin", Sndlib),
     example!("Germany_17", Sndlib),
     example!("Germany_50", Sndlib),
     example!("HiberniaUk", TopologyZoo),
-    example!("india35", PhyNwInfo),
-    example!("janos-us-ca", PhyNwInfo),
+    example!("india35", Sndlib),
+    example!("janos-us-ca", Sndlib),
     example!("Nobel_EU", Sndlib),
-    example!("Norway", PhyNwInfo),
-    example!("pioro40", PhyNwInfo),
+    example!("Norway", Sndlib),
+    example!("pioro40", Sndlib),
     example!("polska", Sndlib),
-    example!("Spain", PhyNwInfo),
-    example!("Sweden", PhyNwInfo),
-    example!("USA_26", PhyNwInfo),
+    example!("Spain", TopologyZoo),
+    example!("Sweden", TopologyZoo),
+    example!("ta2", Sndlib),
+    example!("USA_26", Sndlib),
     example!("zib54", Sndlib),
 ];
 

@@ -503,6 +503,7 @@ fn topologies_lists_every_example_with_its_source() {
     for name in [
         "Abilene",
         "Austria_24",
+        "brain",
         "dfn-bwin",
         "Germany_17",
         "Germany_50",
@@ -515,6 +516,7 @@ fn topologies_lists_every_example_with_its_source() {
         "polska",
         "Spain",
         "Sweden",
+        "ta2",
         "USA_26",
         "zib54",
     ] {
@@ -523,7 +525,29 @@ fn topologies_lists_every_example_with_its_source() {
     assert!(text.contains("Germany_17      17     26  SNDlib"), "{text}");
     assert!(text.contains("SNDlib 1.0"), "{text}");
     assert!(text.contains("The Internet Topology Zoo"), "{text}");
-    assert!(text.contains("github.com/SaiPatri/PhyNWInfo"), "{text}");
+}
+
+#[test]
+fn built_in_nodes_are_found_by_place_name() {
+    let by_name = netavail(&["cuts", "Germany_17", "Berlin", "Cologne"]);
+    assert!(by_name.status.success(), "{}", stderr(&by_name));
+    let by_id = netavail(&["cuts", "Germany_17", "0", "16"]);
+    assert_eq!(stdout(&by_name), stdout(&by_id));
+}
+
+/// The node numbers are those of the PyRBD++ benchmarks, which found these many cut sets.
+#[test]
+fn ta2_and_brain_agree_with_the_benchmarks() {
+    for (name, src, dst, count) in [
+        ("ta2", "0", "5", 2),
+        ("ta2", "28", "36", 50),
+        ("ta2", "5", "16", 495),
+        ("brain", "0", "1", 2),
+    ] {
+        let out = netavail(&["cuts", name, src, dst]);
+        let last = format!("{count} cut sets");
+        assert_eq!(stdout(&out).lines().last(), Some(last.as_str()), "{name}");
+    }
 }
 
 #[test]
