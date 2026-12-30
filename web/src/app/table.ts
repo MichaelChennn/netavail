@@ -39,6 +39,9 @@ export function field(label: string, get: () => number | undefined, set: (p?: nu
   return { input, commit, refresh };
 }
 
+/// Its width when it is open; matches #table in table.css
+export const TABLE = 320;
+
 export const TITLES: Record<Of, string> = { node: "nodes", link: "links" };
 
 export function createTable(root: HTMLElement, host: ProbHost) {

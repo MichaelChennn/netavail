@@ -1,15 +1,17 @@
 // The map of one topology: its stations and links, zoom and pan, and nodes that can be moved.
 // Node positions are in map units; the view scales the distances, not the strokes or the text.
+import type { SetKind } from "../pkg/netavail_wasm";
 import { svg } from "./dom";
 import type { Pair } from "./input";
 import { fit, placeLabels, spread, type Box, type XY } from "./layout";
 import type { Of, Own } from "./probs";
+import { members } from "./sets";
 import * as settings from "./settings";
 import { numbers, type Topology } from "./topologies";
 
 export type MapHost = {
   /// What the panels around the map take of the window
-  room(): { left: number; right: number; top: number };
+  room(): { left: number; right: number; top: number; bottom: number };
   /// Place names where they are known, not numbers
   names(): boolean;
   /// The ends to mark with S and T
@@ -37,6 +39,10 @@ const UNDER = 48;
 /// The stations of a chosen pair are bigger
 const END = 4;
 const BOTTOM = 64;
+/// Above a panel at the bottom
+const ABOVE = 74;
+/// Stations, lines and names shrink with the map when a panel takes its room, down to this
+const SMALLEST = 0.7;
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ruler = document.createElement("canvas").getContext("2d")!;
@@ -47,6 +53,12 @@ const mix = (a: XY, b: XY, k: number): XY => [a[0] + (b[0] - a[0]) * k, a[1] + (
 /// 0 for a small topology, 1 for a big one, whose stations and names are smaller
 const size = (t: Topology) => (t.nodes - 10) / 40;
 
+function bounds(xy: XY[]): Box {
+  const [xs, ys] = [xy.map((p) => p[0]), xy.map((p) => p[1])];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
 export function createMap(stage: SVGSVGElement, host: MapHost) {
   let view: View = { k: 1, x: 0, y: 0 };
   let at: XY[] = [];
@@ -54,23 +66,28 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
   /// The node being dragged
   let held: number | undefined;
   let lit: Light | undefined;
+  /// The set on show
+  let marked: { kind: SetKind; set: number[] } | undefined;
+  /// How the layout for the whole height was made smaller to fit above the panel
+  let shrunk = { k: 1, x: 0, y: 0 };
+  let small = 1;
   let frame = 0;
   let settling = 0;
 
   const named = (t: Topology) => host.names() && t.places !== undefined;
-  const radius = (t: Topology) => (named(t) ? lerp(9, 7, size(t)) : lerp(17, 11.5, size(t)));
-  const linkWidth = (t: Topology) => lerp(8, 3.6, (t.edges - 14) / 70);
+  const radius = (t: Topology) => small * (named(t) ? lerp(9, 7, size(t)) : lerp(17, 11.5, size(t)));
+  const linkWidth = (t: Topology) => small * lerp(8, 3.6, (t.edges - 14) / 70);
   const toScreen = ([x, y]: XY): XY => [x * view.k + view.x, y * view.k + view.y];
 
   // ---- Where the nodes go; those the user moved stay where they were put ----
 
-  function box(t: Topology): Box {
+  function box(t: Topology, bottom = host.room().bottom): Box {
     const { left, right, top } = host.room();
     const width = innerWidth - left - right;
     const y = top ? top + UNDER : TOP;
     // Place names need room beside the outermost stations
     const side = Math.min(t.places ? 136 : 80, width * 0.22);
-    return { x: left + side, y, w: width - 2 * side, h: innerHeight - y - BOTTOM };
+    return { x: left + side, y, w: width - 2 * side, h: innerHeight - bottom - y - (bottom ? ABOVE : BOTTOM) };
   }
 
   const saved = (t: Topology) => settings.moved(t.name, t.nodes);
@@ -78,15 +95,31 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
   const unit = (b: Box) => Math.min(b.w, b.h);
 
   function layout(t: Topology): XY[] {
-    const b = box(t);
+    const xy = fullLayout(t);
+    shrunk = { k: 1, x: 0, y: 0 };
+    if (host.room().bottom) {
+      const b = box(t);
+      const { x, y, w, h } = bounds(xy);
+      const k = Math.min(1, b.w / w, b.h / h);
+      shrunk = { k, x: b.x + b.w / 2 - (x + w / 2) * k, y: b.y + b.h / 2 - (y + h / 2) * k };
+    }
+    small = Math.max(shrunk.k, SMALLEST);
+    const now = xy.map(([x, y]): XY => [x * shrunk.k + shrunk.x, y * shrunk.k + shrunk.y]);
+    // Close to each other, stations would touch now
+    return shrunk.k < 1 && !saved(t).get() ? spread(now, 2 * radius(t) + 7) : now;
+  }
+
+  function fullLayout(t: Topology): XY[] {
+    const b = box(t, 0);
     const moved = saved(t).get();
     if (moved) return moved.map(([x, y]) => [b.x + b.w / 2 + x * unit(b), b.y + b.h / 2 + y * unit(b)]);
     return spread(fit(t.xy, b), lerp(42, 31, size(t))); // The same with names or numbers
   }
 
   function save() {
-    const b = box(drawn.t);
-    saved(drawn.t).set(at.map(([x, y]) => [(x - b.x - b.w / 2) / unit(b), (y - b.y - b.h / 2) / unit(b)]));
+    const b = box(drawn.t, 0);
+    const full = at.map(([x, y]) => [(x - shrunk.x) / shrunk.k, (y - shrunk.y) / shrunk.k]);
+    saved(drawn.t).set(full.map(([x, y]) => [(x - b.x - b.w / 2) / unit(b), (y - b.y - b.h / 2) / unit(b)]));
   }
 
   // ---- Drawing ----
@@ -110,7 +143,7 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
       return text;
     });
     const nodes = labels.map((label, i) => {
-      const g = svg("g", { class: "node" }, svg("rect", { class: "plate" }), svg("circle", { class: "dot", r }), label, svg("circle", { class: "hit", r: Math.max(r, 14) }));
+      const g = svg("g", { class: "node" }, svg("rect", { class: "plate" }), svg("circle", { class: "dot", r }), svg("path", { class: "cross", d: "M-4-4 4 4M4-4-4 4" }), label, svg("circle", { class: "hit", r: Math.max(r, 14) }));
       if (!named(t) && i in own.node) g.append(ownText(own.node[i], svg("text", { ...middle, y: r + 13 })));
       g.dataset.i = String(i);
       g.addEventListener("pointerenter", () => held === undefined && focus(i));
@@ -119,15 +152,17 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
     });
     const layer = svg("g", {}, ...links);
     const tags = Object.entries(own.link).map(([e, p]) => ({ e: Number(e), el: ownText(p, svg("text", middle)) }));
-    if (t !== drawn?.t) lit = undefined;
+    if (t !== drawn?.t) lit = marked = undefined;
     drawn = { t, nodes, labels, links, layer, tags, spots: [] };
     stage.setAttribute("aria-label", t.name);
     stage.classList.toggle("named", named(t));
     stage.style.setProperty("--link", `${linkWidth(t)}px`);
-    stage.style.setProperty("--id", `${lerp(15, 11, size(t))}px`);
+    stage.style.setProperty("--r", `${r}px`);
+    stage.style.setProperty("--id", `${small * lerp(15, 11, size(t))}px`);
     stage.replaceChildren(layer, svg("g", {}, ...tags.map((g) => g.el)), svg("g", {}, ...nodes));
     markEnds();
     light(lit);
+    showSet();
   }
 
   /// Writes S and T in the stations, or on a badge at the corner when they hold a number.
@@ -166,6 +201,35 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
     drawn.links.forEach((l, i) => l.classList.toggle("lit", on("link", i)));
   }
 
+  /// A path goes through, a cut stops everything.
+  function showSet() {
+    const { t, nodes, links } = drawn;
+    const [path, cut] = [marked?.kind === "paths", marked?.kind === "cuts"];
+    const on = marked && members(marked.kind, marked.set, t.nodes, t.links);
+    stage.classList.toggle("shows-path", path);
+    stage.classList.toggle("shows-cut", cut);
+    nodes.forEach((n, i) => {
+      const has = on?.nodes.has(i) ?? false;
+      n.classList.toggle("in", path && has);
+      n.classList.toggle("no", cut && has);
+    });
+    links.forEach((l, i) => {
+      const has = on?.links.has(i) ?? false;
+      l.classList.toggle("in", path && has);
+      l.classList.toggle("no", cut && has);
+      // Nothing gets through a failed node
+      l.classList.toggle("dead", cut && t.links[i].some((n) => on!.nodes.has(n)));
+    });
+    stack();
+  }
+
+  /// Lit links go above the ones they cross.
+  function stack() {
+    const { links, layer } = drawn;
+    const up = (l: Element) => l.matches(".on, .in");
+    layer.append(...links.filter((l) => !up(l)), ...links.filter(up));
+  }
+
   function paint() {
     const p = at.map(toScreen);
     drawn.nodes.forEach((n, i) => n.setAttribute("transform", `translate(${p[i][0].toFixed(2)} ${p[i][1].toFixed(2)})`));
@@ -189,7 +253,7 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
   function settleLabels() {
     const { t, labels } = drawn;
     if (!named(t)) return;
-    const px = lerp(15, 12.5, size(t));
+    const px = small * lerp(15, 12.5, size(t));
     stage.style.setProperty("--city", `${px}px`);
     ruler.font = `650 ${px}px "Overpass Variable", sans-serif`;
     const widths = labels.map((l) => ruler.measureText(l.textContent!).width + 4);
@@ -226,7 +290,7 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
 
   /// Lights up a node with its links and neighbours, or nothing.
   function focus(i?: number) {
-    const { t, nodes, links, layer } = drawn;
+    const { t, nodes, links } = drawn;
     const near = new Set<number>();
     t.links.forEach((l, e) => {
       const on = i !== undefined && l.includes(i);
@@ -237,9 +301,7 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
       n.classList.toggle("near", near.has(k));
       n.classList.toggle("on", k === i);
     });
-    // Lit links go above the ones they cross
-    const lit = (l: Element) => l.matches(".on");
-    layer.append(...links.filter((l) => !lit(l)), ...links.filter(lit));
+    stack();
   }
 
   // ---- Movement ----
@@ -307,10 +369,9 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
   function fitView() {
     arrive();
     const b = box(drawn.t);
-    const [xs, ys] = [at.map((p) => p[0]), at.map((p) => p[1])];
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const k = Math.min(b.w / (x1 - x0), b.h / (y1 - y0));
-    glide({ k, x: b.x + b.w / 2 - ((x0 + x1) / 2) * k, y: b.y + b.h / 2 - ((y0 + y1) / 2) * k }, 260);
+    const { x, y, w, h } = bounds(at);
+    const k = Math.min(b.w / w, b.h / h);
+    glide({ k, x: b.x + b.w / 2 - (x + w / 2) * k, y: b.y + b.h / 2 - (y + h / 2) * k }, 260);
   }
 
   stage.addEventListener(
@@ -376,11 +437,16 @@ export function createMap(stage: SVGSVGElement, host: MapHost) {
       paint();
     },
     light,
+    /// Shows a set of the pair, or none.
+    mark(kind?: SetKind, set?: number[]) {
+      marked = kind && set && { kind, set };
+      showSet();
+    },
     fit: fitView,
     /// Around the middle of the map
     zoom(factor: number) {
-      const { left, right, top } = host.room();
-      zoomAt(factor, [(left + innerWidth - right) / 2, (top + innerHeight) / 2], 200);
+      const { left, right, top, bottom } = host.room();
+      zoomAt(factor, [(left + innerWidth - right) / 2, (top + innerHeight - bottom) / 2], 200);
     },
     isMoved: () => saved(drawn.t).get() !== undefined,
     /// Puts moved nodes back.

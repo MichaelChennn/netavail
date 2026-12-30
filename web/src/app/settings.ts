@@ -46,6 +46,8 @@ const isXY = (p: unknown): p is XY => Array.isArray(p) && p.length === 2 && p.ev
 export const names = item("names", flag);
 /// The list is a narrow rail
 export const folded = item("folded", flag);
+/// Long runs start without a word before them
+export const warned = item("warned", flag);
 /// Where the user moved the nodes of a topology, around the centre of the map
 export const moved = (topology: string, nodes: number) =>
   item(`moved.${topology}`, (saved) => (Array.isArray(saved) && saved.length === nodes && saved.every(isXY) ? (saved as XY[]) : undefined));

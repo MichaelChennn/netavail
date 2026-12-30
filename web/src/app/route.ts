@@ -3,6 +3,7 @@ import type { AlgorithmInfo, PlanSpec } from "../pkg/netavail_wasm";
 
 export type Kind = "paths" | "cuts" | "availability";
 export const KINDS: Kind[] = ["paths", "cuts", "availability"];
+export const RESULTS: Record<Kind, string> = { paths: "Minimal path sets", cuts: "Minimal cut sets", availability: "Availability" };
 
 /// What to compute, and the algorithm picked for each kind, also for kinds the route skips.
 export type Choice = { goal: Kind } & Record<Kind, string>;
