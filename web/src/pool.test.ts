@@ -122,7 +122,7 @@ describe("Pool", () => {
 
     // Worker 1 holds its first pair; Worker 0 runs its own, then takes Worker 1's from the back
     workers[1].hold = true;
-    const second = pool.runPairs(args, pairs, () => {});
+    const second = pool.runPairs({ ...args, plan: { paths: "dfs", cuts: "slow" } }, pairs, () => {});
     await vi.waitFor(() => expect(workers[0].ran().length).toBe(3 + 3 + 2));
     workers[1].release();
     await second;
@@ -132,6 +132,22 @@ describe("Pool", () => {
     for (const p of queued.slice(1)) expect(await owner(pool, p.split("-").map(Number) as Pair)).toBe(0);
     // Worker 1 still caches the stolen pair; only the owner's report counts
     expect((await pool.reevaluate(args)).map(pairOf)).toEqual(pairs.map(([s, d]) => `${s}-${d}`));
+  });
+
+  it("leaves cached pairs to their Worker, however busy it is", async () => {
+    const { pool, workers } = await setup(2);
+    const pairs = allPairs(4);
+    await run(pool, pairs);
+    const queued = workers[1].ran();
+
+    workers[1].hold = true;
+    const second = pool.runPairs(args, pairs, () => {});
+    await new Promise((r) => setTimeout(r, GRACE));
+    workers[1].release();
+    await second;
+
+    expect(workers[1].ran()).toEqual([...queued, ...queued]);
+    expect(workers[0].ran().length).toBe(3 + 3);
   });
 
   it("cancel lets busy Workers finish their pair and keep it", async () => {

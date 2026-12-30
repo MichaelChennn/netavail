@@ -72,10 +72,14 @@ class Slot {
   }
 }
 
+/// `done`: the plans it ran for the pair, so that nothing but evaluate is left of them.
+type Owner = { worker: number; done: Set<string> };
+const planKey = ({ paths, cuts, availability }: PlanSpec) => [paths, cuts, availability].join();
+
 export class Pool {
   private slots: Slot[];
-  /// Pair key -> index of the Worker that last ran it, for every graph opened so far
-  private owner = new Map<string, number>();
+  /// Pair key -> the Worker that last ran it, for every graph opened so far
+  private owner = new Map<string, Owner>();
   private json: string | null = null;
   private graph: string | null = null;
   private cancelled = false;
@@ -97,6 +101,12 @@ export class Pool {
     return `${this.graph} ${links ? "l" : "n"}${Math.min(src, dst)}-${Math.max(src, dst)}`;
   }
 
+  private ran(key: string, worker: number, plan?: string) {
+    let o = this.owner.get(key);
+    if (o?.worker !== worker) this.owner.set(key, (o = { worker, done: new Set() }));
+    if (plan !== undefined) o.done.add(plan);
+  }
+
   algorithms() {
     return this.slots[0].call("algorithms", {});
   }
@@ -113,22 +123,26 @@ export class Pool {
   /// Throws Cancelled after `cancel()`, once every Worker has stopped.
   async runPairs(args: RunArgs, pairs: Pair[], onReport: (r: PairReport) => void): Promise<void> {
     const links = args.linkProb !== undefined;
+    const plan = planKey(args.plan);
+    const cached: Pair[][] = this.slots.map(() => []);
     const own: Pair[][] = this.slots.map(() => []);
     const shared: Pair[] = [];
     for (const p of pairs) {
       const o = this.owner.get(this.key(p[0], p[1], links));
-      (o === undefined ? shared : own[o]).push(p);
+      if (!o) shared.push(p);
+      else (o.done.has(plan) ? cached : own)[o.worker].push(p);
     }
-    // Own pairs first, then new ones, then the back of the longest other queue
+    // Own pairs first, then new ones, then the back of the longest other queue. Cached pairs
+    // stay with their Worker: another would have to compute them again.
     const next = (i: number): Pair | undefined =>
-      own[i].shift() ?? shared.shift() ?? own.reduce((a, q) => (q.length > a.length ? q : a)).pop();
+      cached[i].shift() ?? own[i].shift() ?? shared.shift() ?? own.reduce((a, q) => (q.length > a.length ? q : a)).pop();
     this.cancelled = false;
     let failed = false;
     const loop = async (i: number) => {
       for (let p = next(i); p && !this.cancelled && !failed; p = next(i)) {
         try {
           const r = await this.slots[i].call("runPair", { ...args, src: p[0], dst: p[1] });
-          this.owner.set(this.key(p[0], p[1], links), i);
+          this.ran(this.key(p[0], p[1], links), i, r.error ? undefined : plan);
           onReport(r);
         } catch (e) {
           failed = true;
@@ -153,7 +167,7 @@ export class Pool {
       setTimeout(() => {
         if (!slot.waiting(ids)) return;
         slot.restart();
-        for (const [k, o] of this.owner) if (o === i) this.owner.delete(k);
+        for (const [k, o] of this.owner) if (o.worker === i) this.owner.delete(k);
         if (this.json !== null) slot.call("open", { json: this.json }).catch(() => {});
       }, this.graceMs);
     });
@@ -165,13 +179,13 @@ export class Pool {
     const outs = await Promise.all(this.slots.map((s) => s.call("reevaluate", args)));
     // A stolen pair can still sit in its old Worker's cache; keep the owner's report
     const reports = outs.flatMap((out, i) =>
-      out.reports.filter((r) => this.owner.get(this.key(r.src, r.dst, links)) === i),
+      out.reports.filter((r) => this.owner.get(this.key(r.src, r.dst, links))?.worker === i),
     );
     return reports.sort((a, b) => a.src - b.src || a.dst - b.dst);
   }
 
   sets(plan: PlanSpec, src: number, dst: number, kind: SetKind, links: boolean): Promise<Sets> {
-    const slot = this.slots[this.owner.get(this.key(src, dst, links)) ?? 0];
+    const slot = this.slots[this.owner.get(this.key(src, dst, links))?.worker ?? 0];
     return slot.call("sets", { plan, src, dst, kind, links });
   }
 }
