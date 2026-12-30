@@ -3,6 +3,7 @@
 import { button, fig, icon, span, svg } from "./dom";
 import type { Redo } from "./engine";
 import { advice } from "./failed";
+import { UNDO_MS } from "./history";
 import { fit } from "./layout";
 import { elapsed, pairIcons, pairText, progress, stepsText } from "./parts";
 import { isAll, outcome, took, type Run } from "./runs";
@@ -20,6 +21,10 @@ export type ListHost = {
   stop(task: Task): void;
   /// The sets of a run are being computed again.
   redoing(run: Run): Redo | undefined;
+  remove(run: Run): void;
+  /// When it was deleted, while it can still be taken back
+  leaving(run: Run): number | undefined;
+  takeBack(run: Run): void;
   /// The names of a topology's nodes
   labels(i: number): string[];
   /// The list has another width.
@@ -55,11 +60,11 @@ export function createList(root: HTMLElement, fold: HTMLButtonElement, topologie
 
   // ---- The runs hang under their topology, like the stations of a branch ----
 
-  function runRow(className: string, what: Run | Task, labels: string[], says: string, result: HTMLElement, drop?: HTMLButtonElement) {
+  function runRow(className: string, what: Run | Task, labels: string[], says: string, result: HTMLElement, drop: HTMLButtonElement) {
     const text = `${pairText(what.pair, labels)}\n${stepsText(what)}\n${says}`;
     const open = button(text, () => host.openRun(what), span("stop-dot"), span("what-ran", ...pairIcons(what.pair, labels)), result);
-    const row = span(`ran ${className}`, open, ...(drop ? [drop] : []));
-    if (drop) drop.className = "drop";
+    const row = span(`ran ${className}`, open, drop);
+    drop.className = "drop";
     row.dataset.run = String(what.id);
     return row;
   }
@@ -71,10 +76,22 @@ export function createList(root: HTMLElement, fold: HTMLButtonElement, topologie
     return runRow(`${task.state} ${task.total > 1 ? "many" : ""}`, task, labels, says, result, button(title, () => host.stop(task), icon(look)));
   }
 
+  /// Just deleted: struck through, and a press takes it back.
+  function leavingRow(run: Run, labels: string[], since: number) {
+    const row = span("ran leaving", button("Undo", () => host.takeBack(run), span("what-ran", ...pairIcons(run.pair, labels)), icon("undo"), span("left")));
+    row.dataset.run = String(run.id);
+    // The rows are made anew at times; the bar goes on from where it was
+    row.style.setProperty("--since", `${since - performance.now()}ms`);
+    row.style.setProperty("--undo", `${UNDO_MS}ms`);
+    return row;
+  }
+
   function doneRow(run: Run, labels: string[]) {
+    const since = host.leaving(run);
+    if (since !== undefined) return leavingRow(run, labels, since);
     const time = `${duration(isAll(run) ? run.ms : took(run.reports[0]))}${run.error ? "\nSome pairs failed" : ""}`;
     const again = host.redoing(run);
-    if (!again) return runRow(run.unseen ? "unseen" : "", run, labels, time, fig(run.choice.goal, outcome(run)));
+    if (!again) return runRow(run.unseen ? "unseen" : "", run, labels, time, fig(run.choice.goal, outcome(run)), button("Delete this run", () => host.remove(run), icon("trash")));
     return runRow("running", run, labels, `${time}\nComputing its sets again`, span("fig", elapsed(again.since)), button("Stop", again.stop, icon("stop")));
   }
 

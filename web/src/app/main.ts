@@ -9,11 +9,13 @@ import "./styles/card.css";
 import "./styles/runs.css";
 import "./styles/failed.css";
 import "./styles/result.css";
+import "./styles/pairs.css";
 import type { AlgorithmInfo } from "../pkg/netavail_wasm";
 import { Pool } from "../pool";
 import { button, icon } from "./dom";
 import { createEngine, spawn, threads } from "./engine";
 import { clickNode, validPair, type Pair } from "./input";
+import { createHistory, stored } from "./history";
 import { job } from "./job";
 import { createLine, LINE } from "./line";
 import { createList } from "./list";
@@ -23,7 +25,7 @@ import { tick } from "./parts";
 import { completeOwn, completeProbs, withOwn, type Of, type Own } from "./probs";
 import { createResult } from "./result";
 import { createRun } from "./run";
-import { costOf, isAll, keyOf, type Run } from "./runs";
+import { costOf, keyOf, type Run } from "./runs";
 import * as settings from "./settings";
 import { createSign } from "./sign";
 import { createSource } from "./source";
@@ -88,7 +90,7 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
 
   // ---- The runs of each topology, and the one on show ----
 
-  const runs = new Map<string, Run[]>(topologies.map((t) => [t.name, []]));
+  const runs = createHistory(stored, () => list.draw());
   /// Neither: the topology itself
   let shown: Run | undefined;
   let watched: Task | undefined;
@@ -116,10 +118,21 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   /// Something that goes into a run has changed.
   function changed() {
     runButton.draw();
-    if (shown) result.stale(outdated());
+    if (!shown) return;
+    const before = result.all();
+    result.stale(outdated());
+    if (result.all() !== before) map.markEnds();
+  }
+
+  /// The same run, finished or on its way
+  function twin({ asked }: Order): Run | Task | undefined {
+    const key = keyOf(asked);
+    return runs.same(key) ?? engine.tasks.of(asked.topology).find((t) => t.state !== "failed" && keyOf(t) === key);
   }
 
   function begin(next: Order) {
+    const there = twin(next);
+    if (there) return open(there);
     const task = engine.tasks.add(next);
     quiet = watched = task;
     drawWatched();
@@ -148,7 +161,7 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
     const watching = watched === task;
     if (run) {
       if (!watching) run.unseen = true;
-      runs.get(run.topology)!.push(run);
+      runs.add(run);
     }
     if (!watching) listed();
     else if (run) open(run);
@@ -159,7 +172,10 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   function open(what?: Run | Task) {
     closePanel();
     [shown, watched] = what && "job" in what ? [undefined, what] : [what, undefined];
-    if (shown) delete shown.unseen;
+    if (shown?.unseen) {
+      delete shown.unseen;
+      runs.save(shown);
+    }
     if (what) {
       current = topologies.findIndex((t) => t.name === what.topology);
       settings.pair(what.topology).set(what.pair);
@@ -169,6 +185,17 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
       withP();
     }
     arrive(420);
+  }
+
+  function remove(run: Run) {
+    const wasShown = shown === run;
+    runs.remove(run, wasShown);
+    if (wasShown) open();
+  }
+
+  function takeBack(run: Run) {
+    const wasShown = runs.takeBack(run);
+    if (wasShown && !onShow() && run.topology === topology().name) open(run);
   }
 
   /// Everything about the run on its way that is on show
@@ -202,17 +229,21 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   }
   setInterval(ticked, 250);
 
-  const sign = createSign(hang, { labels: () => labels(), openLine: toggleLine, leave: () => open() });
+  const sign = createSign(hang, { labels: () => labels(), picked: () => result.picked(), openLine: toggleLine, leave: () => open() });
   const result = createResult($("#result"), {
     labels: () => labels(),
     links: () => topology().links,
     numbers: () => labels() !== topology().places,
     mark: (kind, set) => map.mark(kind, set),
+    looked() {
+      map.markEnds();
+      if (shown) sign.run(shown);
+    },
     sets: engine.sets,
     stopSets: engine.stopSets,
     redo: engine.redo,
     redoing: engine.redoing,
-    cost: (run, report) => costOf(run, report, runs.get(run.topology)!),
+    cost: (run, report) => costOf(run, report, runs.of(run.topology)),
     resized: show,
   });
 
@@ -223,12 +254,15 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
     runs: (i) => {
       const { name } = topologies[i];
       // Of other topologies only what is on its way, or has not been looked at
-      const done = runs.get(name)!.filter((r) => i === current || r.unseen || engine.redoing(r));
+      const done = runs.of(name).filter((r) => i === current || r.unseen || engine.redoing(r));
       return [...done, ...engine.tasks.of(name).filter((t) => t !== quiet)];
     },
     openRun: open,
     stop: engine.tasks.stop,
     redoing: (run) => engine.redoing(run),
+    remove,
+    leaving: runs.leaving,
+    takeBack,
     labels: (i) => labels(topologies[i]),
     resized: () => show(420),
   });
@@ -254,6 +288,10 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   const runButton = createRun($("#route"), line.track, {
     order,
     start: begin,
+    there(next) {
+      const it = twin(next);
+      return it && (it === shown ? "shown" : "listed");
+    },
     stop: engine.tasks.stop,
     ids: () => topology().raw.nodes.map((n) => n.id),
     threads: pool.size,
@@ -261,7 +299,7 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   const map = createMap($("#stage"), {
     room: () => ({ left: list.width(), right: tableOpen ? TABLE : 0, top: lineOpen ? LINE : 0, bottom: result.foot() }),
     names: () => names,
-    ends: () => (lineOpen || onShow() ? pair() : {}),
+    ends: () => (result.all() ? result.inSight() : lineOpen || onShow() ? pair() : {}),
     own: () => (lineOpen && line.usesP() ? own() : { node: {}, link: {} }),
     pressed,
     moved,
@@ -286,9 +324,10 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   function arrive(ms: number) {
     const { name } = topology();
     list.mark(current, onShow()?.id);
+    runs.recall(name).then(() => topology().name === name && runButton.draw());
     source.set(name);
     history.replaceState(null, "", `#${encodeURIComponent(name)}`);
-    result.set(shown && !isAll(shown) ? shown : undefined);
+    result.set(shown);
     drawWatched();
     drawLine();
     show(ms);
@@ -297,11 +336,13 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
     updateP();
   }
 
-  /// With the table open a click goes to the row. It chooses the pair while its panel is open,
-  /// or as long as there is no table.
+  /// With the table open a click goes to the row, and with all pairs on show it looks one up. It
+  /// chooses the pair to run while the panel for that is open, or when there is neither.
   function pressed(of: Of, i: number) {
     if (locked()) return;
-    if (tableOpen && !(of === "node" && line.choosingPair())) table.edit(of, i);
+    const choosing = of === "node" && line.choosingPair();
+    if (tableOpen && !choosing) table.edit(of, i);
+    else if (of === "node" && result.all() && !choosing) result.opened() || result.station(i);
     else if (of === "node" && lineOpen) setPair(clickNode(pair(), i));
   }
 
@@ -400,6 +441,7 @@ function start(topologies: Topology[], algorithms: AlgorithmInfo[], pool: Pool) 
   /// One step back
   function escape() {
     if (tableOpen) openTable(false);
+    else if (result.opened()) result.goBack();
     else if (lineOpen) toggleLine();
     else if (onShow()) open();
   }

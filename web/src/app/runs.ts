@@ -51,12 +51,14 @@ export function brief(a: number): string {
 export const short = (n: number) => (n < 1e5 ? String(n) : `${(n / 1e6).toFixed(1)}M`);
 export const countAll = (run: Run, kind: SetKind) => run.reports.reduce((sum, r) => sum + (r.counts[kind] ?? 0), 0);
 
+/// What a pair gave.
+export const resultOf = (r: Report, goal: Kind) => (goal === "availability" ? brief(r.availability!) : String(r.counts[goal]));
+
 /// What a run gave, for its line in the list.
 export function outcome(run: Run): string {
   const { reports, total, choice } = run;
   if (isAll(run)) return reports.length < total ? `${reports.length}/${total}` : String(total);
-  const [r] = reports;
-  return choice.goal === "availability" ? brief(r.availability!) : String(r.counts[choice.goal]);
+  return resultOf(reports[0], choice.goal);
 }
 
 /// How long the sets of a pair took: a run that found them in the cache does not know, an

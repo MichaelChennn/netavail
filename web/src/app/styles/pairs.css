@@ -1,0 +1,75 @@
+/* All pairs: the matrix or the list, then the pair in sight */
+#result.all-pairs > :is(.side:not(.all-side), .body), #result:not(.all-pairs) > :is(.all-side, .pairs-body) { display: none; }
+.back { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; font-size: 16px; font-weight: 700; border-bottom: 1px solid #333; }
+.back[hidden] { display: none; }
+.back:hover, button.big:hover { background: #333; }
+.back:focus-visible, button.big:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+.back .one { padding-top: 3px; }
+button.big { padding-top: 22px; text-align: left; }
+.bound { margin-right: 6px; font-size: 24px; }
+.side .tab .count { white-space: nowrap; }
+.tabs button:disabled { cursor: default; background: none !important; color: inherit; }
+/* Two times, each with what it is of */
+.side .times > .time:is(.of-all, .of-pair) { height: auto; min-height: 24px; align-items: flex-start; line-height: 18px; }
+.side .times > .of-pair { color: #fff; font-weight: 800; }
+:is(.of-all, .of-pair) .name { display: flex; align-items: center; gap: 7px; white-space: normal; overflow: visible; }
+.of-all .icon { font-size: 14px; margin-top: -3px; }
+:is(.of-all, .of-pair) .ms { white-space: nowrap; }
+
+.pairs-body { position: relative; flex: 1; min-width: 0; display: flex; gap: 32px; }
+.grid-box { flex: 0 1 auto; min-width: 0; margin: 14px 0 0 24px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #999 transparent; cursor: grab; user-select: none; }
+.grid-box.dragging, .grid-box.dragging * { cursor: grabbing !important; }
+.m-top { position: sticky; z-index: 2; top: 0; display: flex; width: max-content; background: var(--ground); }
+.corner { position: sticky; z-index: 1; left: 0; flex: none; background: var(--ground); }
+.m-body { display: flex; width: max-content; }
+.m-left { position: sticky; z-index: 1; left: 0; flex: none; background: var(--ground); }
+.grid { display: block; overflow: visible; }
+/* Room for the frame of a cell at the edge */
+.m-top > svg { margin-left: 4px; }
+.m-left > svg { margin-top: 4px; }
+.m-body > svg { margin: 4px 0 0 4px; }
+.grid text { font: 650 13px var(--font); fill: var(--ink); }
+.grid text.in-sight { font-weight: 850; }
+.has { cursor: pointer; }
+.none:where(rect) { fill: #ececec; }
+.self { stroke: #aaa; stroke-width: 1.5; }
+.band, .ring-cell { fill: none; stroke: var(--ink); pointer-events: none; }
+.band { stroke-width: 1.5; }
+.ring-cell { stroke-width: 3.5; }
+.ring-cell :first-child { stroke: #fff; stroke-width: 8; }
+.readout { flex: none; width: 250px; padding: 64px 24px 20px 0; display: flex; flex-direction: column; font-weight: 700; }
+.about-pair > * { display: flex; align-items: center; gap: 7px; }
+.pair-name { font-size: 17px; }
+.num { font-variant-numeric: tabular-nums; }
+.about-pair .num { padding: 9px 0 5px; font-size: 26px; font-weight: 800; }
+.opens { justify-content: space-between; min-width: 130px; height: 34px; padding: 0 8px; margin-left: -8px; font-size: 17px; }
+.opens:hover { background: var(--sign); }
+.opens:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.opens > .icon { font-size: 13px; }
+.looks { position: absolute; z-index: 1; right: 20px; top: 16px; display: flex; background: var(--ink); color: #fff; }
+.looks button { width: 40px; height: 36px; display: grid; place-items: center; font-size: 18px; }
+.looks button:not([aria-pressed="true"]):hover { background: #333; }
+.looks button:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+.looks [aria-pressed="true"] { background: var(--sign); color: var(--ink); }
+.looks [aria-pressed="true"]:focus-visible { outline-color: var(--ink); }
+.whole { position: relative; display: block; width: max-content; margin: auto 0 18px; line-height: 0; cursor: pointer; touch-action: none; }
+.whole.fits { visibility: hidden; height: 0; margin-bottom: 0; overflow: hidden; }
+.frame { position: absolute; border: 3px solid var(--ink); outline: 2px solid #fff; pointer-events: none; }
+.scale { display: block; height: 12px; border: 2.5px solid var(--ink); }
+.ends { display: flex; justify-content: space-between; padding-top: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+#result .ranking { flex: 1; }
+.ranking .set { gap: 14px; padding-left: 24px; font-size: 16px; font-weight: 650; }
+.from, .to { flex: none; width: var(--name); padding-top: 3px; white-space: nowrap; }
+.from { text-align: right; }
+.ranking .num { min-width: var(--availability); margin-left: 14px; padding-top: 3px; }
+.ranking .fig { margin-left: 18px; }
+.ranking .fig .t { text-align: center; }
+.ranking .paths .t { min-width: var(--paths); }
+.ranking .cuts .t { min-width: var(--cuts); }
+
+/* Some pairs failed */
+.of-all .fail-mark { display: inline-flex; height: 18px; margin: 0 0 0 4px; padding: 0 2px; color: var(--sign); font-size: 15px; }
+.of-all .fail-mark:hover, .of-all .fail-mark[aria-expanded="true"] { background: var(--sign); color: var(--ink); }
+.of-all .fail-card .why .icon { font-size: 18px; }
+
+@media (max-height: 860px) { .readout { padding-bottom: 8px; } .whole { margin-bottom: 10px; } .whole canvas { width: 68px; } .frame { border-width: 2px; } }
