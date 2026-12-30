@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { brief, costOf, keyOf, outcome, weakest, type Report, type Run } from "./runs";
+import { brief, cachedSteps, costOf, keyOf, outcome, weakest, type Report, type Run } from "./runs";
 
 const report = (src: number, dst: number, availability: number, ms: (number | undefined)[] = [1, 2, 3]): Report => ({ src, dst, availability, counts: { paths: 4, cuts: 7 }, ms });
 const run = (more: Partial<Run> = {}): Run => ({
@@ -48,4 +48,11 @@ test("sets from the cache cost what an earlier run took", () => {
   expect(costOf(run(), report(0, 1, 0.98), [])).toBe(3);
   expect(costOf(run(), cached, [run()])).toBe(3);
   expect(costOf(run(), cached, [run({ links: true })])).toBe(0);
+});
+
+test("says which steps came from the cache, and for how many pairs", () => {
+  const cached = [undefined, 2, 3];
+  const reports = [report(0, 1, 0.98, cached), report(0, 2, 0.97, cached), report(1, 2, 0.99)];
+  expect(cachedSteps(run({ reports }))).toEqual([{ name: "DFS", pairs: 2 }]);
+  expect(cachedSteps(run())).toEqual([]);
 });
