@@ -15,7 +15,7 @@ the two nodes, then computes the availability from them.
        alt="A five-node network from S to D. Path sets: {S,a,D} and {S,b,c,D}. Cut sets: {S}, {D}, {a,b}, {a,c}. With every node up with probability 0.9, S reaches D with probability 0.79461.">
 </p>
 
-- 16 real networks are built in, so you can try it without writing any files.
+- 18 real networks are built in, so you can try it without writing any files.
 - 10 algorithms to pick from, and a `bench` command to compare their speed and results.
 - Nodes and links can each have their own probability of being up.
 
@@ -142,29 +142,33 @@ Every command and option is in the [CLI reference](https://michaelchennn.github.
 
 ## Example topologies
 
-These 16 networks come with netavail. Use the name anywhere a topology file goes.
+These 18 networks come with netavail. Use the name anywhere a topology file goes.
+Where the places are known, you can use their names for the nodes:
+`netavail avail Germany_17 Berlin Cologne`.
 `netavail topologies` prints this list too.
 
 <details>
-<summary>All 16 topologies</summary>
+<summary>All 18 topologies</summary>
 
 | Name        | Nodes | Edges | Source       |
 | ----------- | ----: | ----: | ------------ |
 | Abilene     |    11 |    14 | Topology Zoo |
-| Austria_24  |    24 |    50 | PhyNWInfo    |
+| Austria_24  |    24 |    50 | SNDlib       |
+| brain       |   161 |   166 | SNDlib       |
 | dfn-bwin    |    10 |    45 | SNDlib       |
 | Germany_17  |    17 |    26 | SNDlib       |
 | Germany_50  |    50 |    88 | SNDlib       |
 | HiberniaUk  |    13 |    13 | Topology Zoo |
-| india35     |    35 |    80 | PhyNWInfo    |
-| janos-us-ca |    39 |    61 | PhyNWInfo    |
+| india35     |    35 |    80 | SNDlib       |
+| janos-us-ca |    39 |    61 | SNDlib       |
 | Nobel_EU    |    28 |    41 | SNDlib       |
-| Norway      |    27 |    51 | PhyNWInfo    |
-| pioro40     |    40 |    89 | PhyNWInfo    |
+| Norway      |    27 |    51 | SNDlib       |
+| pioro40     |    40 |    89 | SNDlib       |
 | polska      |    12 |    18 | SNDlib       |
-| Spain       |    17 |    28 | PhyNWInfo    |
-| Sweden      |    25 |    29 | PhyNWInfo    |
-| USA_26      |    26 |    42 | PhyNWInfo    |
+| Spain       |    17 |    28 | Topology Zoo |
+| Sweden      |    25 |    29 | Topology Zoo |
+| ta2         |    65 |   108 | SNDlib       |
+| USA_26      |    26 |    42 | SNDlib       |
 | zib54       |    54 |    80 | SNDlib       |
 
 </details>
@@ -174,8 +178,19 @@ Sources:
 - **SNDlib**: S. Orlowski et al., "SNDlib 1.0—Survivable Network Design Library",
   Networks 55(3), 2010.
 - **Topology Zoo**: S. Knight et al., "The Internet Topology Zoo", IEEE JSAC 29(9), 2011.
-- **PhyNWInfo**: S. K. Patri, Physical Network Information,
-  <https://github.com/SaiPatri/PhyNWInfo>.
+
+Some of them differ from what was published:
+
+- Austria_24 is `ta1` of SNDlib without one link (nodes 2 and 19). It matches the version in
+  [PhyNWInfo](https://github.com/SaiPatri/PhyNWInfo).
+- Spain is `Rediris` of the Topology Zoo without its two nodes on the Canary Islands.
+- Sweden is `Sunet` of the Topology Zoo without a node that has no name. Its "Vasten" is
+  Vasteras here, and placed there.
+- HiberniaUk leaves out two nodes that have no name.
+- USA_26 is `janos-us` of SNDlib.
+
+The coordinates in the files are for drawing. Those of Austria_24, brain, india35, Norway,
+pioro40, ta2 and zib54 are not real places.
 
 ## Your own topology
 

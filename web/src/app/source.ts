@@ -21,6 +21,7 @@ const SNDLIB: Source = {
 const ZOO: Source = {
   name: "Topology Zoo",
   cite: "S. Knight et al., “The Internet Topology Zoo”, IEEE JSAC 29(9), 2011",
+  url: "https://github.com/mroughan/InternetTopologyZoo",
   bibtex: `@article{knight2011topologyzoo,
   title   = {The Internet Topology Zoo},
   author  = {Knight, S. and Nguyen, H. X. and Falkner, N. and Bowden, R. and Roughan, M.},
@@ -31,20 +32,10 @@ const ZOO: Source = {
   year    = {2011}
 }`,
 };
-const PHY: Source = {
-  name: "PhyNWInfo",
-  cite: "S. K. Patri, Physical Network Information",
-  url: "https://github.com/SaiPatri/PhyNWInfo",
-  bibtex: `@misc{patri_phynwinfo,
-  title        = {Physical Network Information},
-  author       = {Patri, S. K.},
-  howpublished = {\\url{https://github.com/SaiPatri/PhyNWInfo}}
-}`,
-};
 export const SOURCES: Record<string, Source> = {
-  Abilene: ZOO, HiberniaUk: ZOO,
-  "dfn-bwin": SNDLIB, Germany_17: SNDLIB, Germany_50: SNDLIB, Nobel_EU: SNDLIB, polska: SNDLIB, zib54: SNDLIB,
-  Austria_24: PHY, india35: PHY, "janos-us-ca": PHY, Norway: PHY, pioro40: PHY, Spain: PHY, Sweden: PHY, USA_26: PHY,
+  Abilene: ZOO, HiberniaUk: ZOO, Spain: ZOO, Sweden: ZOO,
+  Austria_24: SNDLIB, brain: SNDLIB, "dfn-bwin": SNDLIB, Germany_17: SNDLIB, Germany_50: SNDLIB, india35: SNDLIB,
+  "janos-us-ca": SNDLIB, Nobel_EU: SNDLIB, Norway: SNDLIB, pioro40: SNDLIB, polska: SNDLIB, ta2: SNDLIB, USA_26: SNDLIB, zib54: SNDLIB,
 };
 
 export function createSource(root: HTMLElement) {

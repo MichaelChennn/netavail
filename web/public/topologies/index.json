@@ -14,6 +14,13 @@
     "reference": true
   },
   {
+    "file": "brain.json",
+    "name": "brain",
+    "nodes": 161,
+    "edges": 166,
+    "reference": false
+  },
+  {
     "file": "dfn-bwin.json",
     "name": "dfn-bwin",
     "nodes": 10,
@@ -96,6 +103,13 @@
     "nodes": 25,
     "edges": 29,
     "reference": true
+  },
+  {
+    "file": "ta2.json",
+    "name": "ta2",
+    "nodes": 65,
+    "edges": 108,
+    "reference": false
   },
   {
     "file": "USA_26.json",

@@ -7,12 +7,13 @@ import * as settings from "./settings";
 const QUICK_LINKS = ["Abilene", "HiberniaUk", "polska", "Germany_17", "Spain", "Sweden"];
 const QUICK_LINK_CUTS = ["Abilene", "HiberniaUk"];
 
-/// By measured times of the algorithms a new visitor starts with, not by size: zib54 has the
-/// most nodes and takes a second. Path sets alone are always quick.
+/// By measured times of the algorithms a new visitor starts with, not by size: brain has the
+/// most nodes and takes seconds. Path sets alone are always quick.
 export function isLong({ topology, plan, links, total }: Pick<Asked, "topology" | "plan" | "links" | "total">): boolean {
   if (!plan.cuts && !plan.availability) return false;
   if (links) return !(plan.cuts ? QUICK_LINK_CUTS : QUICK_LINKS).includes(topology);
-  return (topology === "Germany_50" && (total > 1 || plan.cuts !== undefined)) || (topology === "pioro40" && total > 1);
+  if (topology === "Germany_50") return total > 1 || plan.cuts !== undefined;
+  return total > 1 && (topology === "pioro40" || (topology === "ta2" && plan.cuts !== undefined));
 }
 
 export function warning(threads: number, run: () => void) {

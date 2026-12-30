@@ -12,6 +12,10 @@ test("a run is long by what was measured", () => {
   expect(long("Germany_50", { paths: "dfs" }, 1225)).toBe(false);
   expect(long("pioro40", CUTS, 1)).toBe(false);
   expect(long("zib54", CUTS, 1431)).toBe(false);
+  expect(long("ta2", CUTS, 2080)).toBe(true);
+  expect(long("ta2", CUTS, 1)).toBe(false);
+  expect(long("ta2", SDP, 2080)).toBe(false);
+  expect(long("brain", CUTS, 12880)).toBe(false);
 });
 
 test("links that fail make small ones long too", () => {

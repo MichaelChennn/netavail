@@ -13,7 +13,7 @@ To pass networkx graphs, install `netavail[networkx]`.
 
 ## Use
 
-`Germany_17` is one of the 16 built-in networks; `netavail.topologies()` lists them.
+`Germany_17` is one of the 18 built-in networks; `netavail.topologies()` lists them.
 
 ```python
 import netavail
