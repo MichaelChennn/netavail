@@ -19,7 +19,7 @@ the two nodes, then computes the availability from them.
 - 10 algorithms to pick from, and a `bench` command to compare their speed and results.
 - Nodes and links can each have their own probability of being up.
 
-**Demo:** <https://michaelchennn.github.io/netavail/>
+**Web page:** <https://michaelchennn.github.io/netavail/>
 
 **Docs:** <https://michaelchennn.github.io/netavail/docs/>
 
@@ -203,7 +203,7 @@ Write your network as a JSON file and pass its path instead of a name:
 | `nodes[].id`       | yes    | Unique id of the node, as a string.                           |
 | `nodes[].label`    | no     | A readable name. You can use it instead of the id.            |
 | `nodes[].prob`     | no     | Probability that the node is up. Default 1 (never fails).     |
-| `nodes[].x`, `.y`  | no     | Position for drawing; the demo page uses it.                  |
+| `nodes[].x`, `.y`  | no     | Position for drawing. No result depends on it.                |
 | `edges[].source`   | yes    | Id of one end.                                                |
 | `edges[].target`   | yes    | Id of the other end. Edges have no direction.                 |
 | `edges[].prob`     | no     | Probability that the link is up. Default 1 (never fails).     |
