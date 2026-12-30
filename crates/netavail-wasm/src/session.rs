@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use netavail_core::control::Cancelled;
+use netavail_core::graph::Fingerprint;
 use netavail_core::registry::{self, AlgoInfo};
 use netavail_core::types::{NodeId, SetKind};
 use netavail_core::{Cache, Control, Graph, PairResult, Plan, ProbabilityMap, run_pair_cached};
@@ -17,7 +18,7 @@ use crate::wire::{
 /// Browser defaults; a pair that needs more fails instead of exhausting memory.
 pub const MAX_SETS: usize = 100_000;
 pub const MAX_TERMS: usize = 2_000_000;
-/// Path and cut sets one graph's cache keeps before evicting the least recently used pairs.
+/// Path and cut sets kept over all graphs before the least recently used pairs are evicted.
 pub const CACHE_SETS: usize = 500_000;
 
 /// Limits only: a computation is cancelled by terminating its Worker.
@@ -50,101 +51,132 @@ struct Layer {
     graph: Graph,
     cache: Cache,
     /// Pairs in the cache, in the order first run; `reevaluate` goes through these.
+    /// A pair is in here one way round only, the way it was first run.
     pairs: Vec<Pair>,
     /// Last use and cached sets of each pair in `pairs`.
     used: HashMap<Pair, Use>,
-    sets: usize,
-    tick: u64,
 }
 
 impl Layer {
-    fn new(graph: Graph) -> Layer {
+    fn new(graph: Graph, fingerprint: Fingerprint) -> Layer {
         Layer {
-            cache: Cache::new(&graph),
+            cache: Cache::for_fingerprint(fingerprint),
             graph,
             pairs: Vec::new(),
             used: HashMap::new(),
-            sets: 0,
-            tick: 0,
         }
     }
 
-    fn touch(&mut self, pair: Pair) {
+    /// The way round the pair is cached; as asked if it is not.
+    fn cached_as(&self, (src, dst): Pair) -> Pair {
+        if self.used.contains_key(&(dst, src)) {
+            (dst, src)
+        } else {
+            (src, dst)
+        }
+    }
+}
+
+/// Every graph with cached pairs, and the current one. They share one limit.
+struct Layers {
+    all: HashMap<Fingerprint, Layer>,
+    tick: u64,
+    limit: usize,
+}
+
+impl Layers {
+    /// Makes room for `graph`, or finds the cache it already has.
+    fn enter(&mut self, graph: Graph) -> Fingerprint {
+        let key = graph.fingerprint();
+        match self.all.get_mut(&key) {
+            // The order of the edges may differ; it is not part of the fingerprint
+            Some(layer) => layer.graph = graph,
+            None => {
+                self.all.insert(key, Layer::new(graph, key));
+            }
+        }
+        key
+    }
+
+    fn touch(&mut self, key: &Fingerprint, pair: Pair) {
         self.tick += 1;
-        if let Some(u) = self.used.get_mut(&pair) {
+        if let Some(u) = self.all.get_mut(key).and_then(|l| l.used.get_mut(&pair)) {
             u.tick = self.tick;
         }
     }
 
-    /// Records a run of `pair`, then evicts the least recently used other pairs
-    /// while the cache holds more than `limit` sets.
-    fn record(&mut self, pair: Pair, limit: usize) {
+    /// Records a run of `pair`, then evicts the least recently used other pairs, whatever
+    /// their graph, while the caches hold more than the limit.
+    fn record(&mut self, key: &Fingerprint, pair: Pair) {
         self.tick += 1;
+        let layer = self.all.get_mut(key).expect("the pair was run on it");
         let now = Use {
             tick: self.tick,
-            sets: self.cache.pair_sets(pair.0, pair.1),
+            sets: layer.cache.pair_sets(pair.0, pair.1),
         };
-        match self.used.insert(pair, now) {
-            Some(old) => self.sets -= old.sets,
-            None => self.pairs.push(pair),
+        if layer.used.insert(pair, now).is_none() {
+            layer.pairs.push(pair);
         }
-        self.sets += now.sets;
-        while self.sets > limit {
-            let oldest = self.used.iter().filter(|(p, _)| **p != pair);
-            let Some((old, u)) = oldest.min_by_key(|(_, u)| u.tick).map(|(p, u)| (*p, *u)) else {
-                break;
-            };
-            self.cache.remove_pair(old.0, old.1);
-            self.used.remove(&old);
-            self.pairs.retain(|p| *p != old);
-            self.sets -= u.sets;
+        while self.sets() > self.limit {
+            let others = self.all.iter().flat_map(|(k, l)| {
+                let of = |(p, u): (&Pair, &Use)| (u.tick, *k, *p);
+                l.used.iter().map(of)
+            });
+            let oldest = others
+                .filter(|(_, k, p)| (k, *p) != (key, pair))
+                .min_by_key(|(tick, ..)| *tick);
+            let Some((_, k, old)) = oldest else { break };
+            let layer = self.all.get_mut(&k).expect("it was just found there");
+            layer.cache.remove_pair(old.0, old.1);
+            layer.used.remove(&old);
+            layer.pairs.retain(|p| *p != old);
         }
     }
 
-    /// Keeps the cache if `graph` is the same graph.
-    fn replace(&mut self, graph: Graph) {
-        if graph.fingerprint() != *self.cache.graph() {
-            *self = Layer::new(graph);
-        } else {
-            self.graph = graph;
-        }
+    fn sets(&self) -> usize {
+        self.all
+            .values()
+            .flat_map(|l| l.used.values())
+            .map(|u| u.sets)
+            .sum()
     }
 }
 
 /// `link_prob` set means links can fail: the algorithms run on the link graph,
-/// where edge `i` is node `n + i`. Each graph keeps its own cache;
-/// the link graph is built the first time a run lets links fail.
+/// where edge `i` is node `n + i`. Each graph has its own cache, also those of earlier
+/// topologies; the link graph is built the first time links can fail.
 pub struct Session {
     topo: Topology,
-    plain: Layer,
-    links: Option<Layer>,
+    plain: Fingerprint,
+    links: Option<Fingerprint>,
+    layers: Layers,
     clock: fn() -> f64,
-    cache_limit: usize,
 }
 
 impl Session {
     /// `clock` returns milliseconds; the browser passes `performance.now()`.
     pub fn new(topology_json: &str, clock: fn() -> f64) -> Result<Session, String> {
         let topo = Topology::from_json(topology_json).map_err(|e| e.to_string())?;
+        let mut layers = Layers {
+            all: HashMap::new(),
+            tick: 0,
+            limit: CACHE_SETS,
+        };
         Ok(Session {
-            plain: Layer::new(topo.graph().clone()),
+            plain: layers.enter(topo.graph().clone()),
             links: None,
             topo,
+            layers,
             clock,
-            cache_limit: CACHE_SETS,
         })
     }
 
-    /// Switches topology; computed sets are kept if the graph is unchanged.
+    /// Switches topology; the sets of earlier ones are kept, up to the limit.
     pub fn load(&mut self, topology_json: &str) -> Result<(), String> {
         let topo = Topology::from_json(topology_json).map_err(|e| e.to_string())?;
-        let same = topo.graph().fingerprint() == *self.plain.cache.graph();
-        self.plain.replace(topo.graph().clone());
-        match &mut self.links {
-            // Same nodes and edges give the same link graph, so its cache stays valid
-            Some(links) if same => links.graph = topo.link_graph(),
-            _ => self.links = None,
-        }
+        self.layers.all.retain(|_, l| !l.pairs.is_empty());
+        self.plain = self.layers.enter(topo.graph().clone());
+        self.links = None;
         self.topo = topo;
         Ok(())
     }
@@ -152,7 +184,7 @@ impl Session {
     pub fn topology(&self) -> TopologyView {
         TopologyView {
             name: self.topo.name().to_string(),
-            graph: hex(self.plain.cache.graph()),
+            graph: hex(&self.plain),
             nodes: self
                 .topo
                 .nodes()
@@ -191,10 +223,12 @@ impl Session {
         }
         let scenarios = self.scenarios(probs, link_prob)?;
         let links = link_prob.is_some();
-        let report = self.run(&plan, src, dst, &scenarios, links);
-        let limit = self.cache_limit;
-        self.layer_mut(links).record((src, dst), limit);
-        Ok(report)
+        let key = self.graph(links);
+        // Both ways round have the same sets, so the cached one will do
+        let pair = self.layers.all[&key].cached_as((src, dst));
+        let report = self.run(&plan, &key, pair, &scenarios);
+        self.layers.record(&key, pair);
+        Ok(PairReport { src, dst, ..report })
     }
 
     /// Runs `plan` again on every earlier pair whose sets it already has in the cache,
@@ -207,10 +241,8 @@ impl Session {
     ) -> Result<PairReports, String> {
         let plan = build_plan(plan)?;
         let scenarios = self.scenarios(probs, link_prob)?;
-        let links = link_prob.is_some();
-        let Some(layer) = self.layer(links) else {
-            return Ok(PairReports { reports: vec![] });
-        };
+        let key = self.graph(link_prob.is_some());
+        let layer = &self.layers.all[&key];
         let pairs: Vec<_> = layer
             .pairs
             .iter()
@@ -219,7 +251,7 @@ impl Session {
             .collect();
         let reports = pairs
             .into_iter()
-            .map(|(src, dst)| self.run(&plan, src, dst, &scenarios, links))
+            .map(|pair| self.run(&plan, &key, pair, &scenarios))
             .collect();
         Ok(PairReports { reports })
     }
@@ -235,43 +267,31 @@ impl Session {
         links: bool,
     ) -> Result<Sets, String> {
         let plan = build_plan(plan)?;
-        let layer = if links {
-            self.links.as_mut()
-        } else {
-            Some(&mut self.plain)
-        };
-        let Some(layer) = layer else {
-            return Ok(Sets { sets: None });
-        };
-        layer.touch((src, dst));
-        let cache = &layer.cache;
-        let keys = plan.keys(cache.graph(), src, dst);
+        let key = self.graph(links);
+        let pair = self.layers.all[&key].cached_as((src, dst));
+        self.layers.touch(&key, pair);
+        let cache = &self.layers.all[&key].cache;
+        let keys = plan.keys(&key, pair.0, pair.1);
         let family = match kind {
             WireSetKind::Paths => cache.paths(&keys.paths),
             WireSetKind::Cuts => keys.cuts.and_then(|k| cache.cuts(&k)),
         };
-        Ok(Sets {
-            sets: family.map(|f| f.sets.clone()),
-        })
+        let mut sets = family.map(|f| f.sets.clone());
+        // A path goes from src to dst
+        if matches!(kind, WireSetKind::Paths) && pair != (src, dst) {
+            sets.iter_mut().flatten().for_each(|path| path.reverse());
+        }
+        Ok(Sets { sets })
     }
 
-    /// `None` if the link graph has not been built yet.
-    fn layer(&self, links: bool) -> Option<&Layer> {
-        if links {
-            self.links.as_ref()
-        } else {
-            Some(&self.plain)
+    /// The current graph, or its link graph, which is built if needed.
+    fn graph(&mut self, links: bool) -> Fingerprint {
+        if !links {
+            return self.plain;
         }
-    }
-
-    /// Builds the link graph if needed.
-    fn layer_mut(&mut self, links: bool) -> &mut Layer {
-        if links {
-            self.links
-                .get_or_insert_with(|| Layer::new(self.topo.link_graph()))
-        } else {
-            &mut self.plain
-        }
+        *self
+            .links
+            .get_or_insert_with(|| self.layers.enter(self.topo.link_graph()))
     }
 
     /// Node probabilities first, then one per edge if links can fail.
@@ -291,14 +311,13 @@ impl Session {
     fn run(
         &mut self,
         plan: &Plan,
-        src: NodeId,
-        dst: NodeId,
+        key: &Fingerprint,
+        (src, dst): Pair,
         scenarios: &[ProbabilityMap],
-        links: bool,
     ) -> PairReport {
         let clock = self.clock;
         let timer = StageTimer::new(&clock, &BrowserLimits);
-        let layer = self.layer_mut(links);
+        let layer = self.layers.all.get_mut(key).expect("a current graph");
         let result = run_pair_cached(
             plan,
             &layer.graph,
@@ -442,7 +461,7 @@ mod tests {
     }
 
     #[test]
-    fn same_graph_keeps_the_cache_and_another_graph_clears_it() {
+    fn every_graph_keeps_its_own_cache() {
         let mut s = Session::new(SQUARE, clock).unwrap();
         s.run_pair(&dfs(), 0, 2, &[], None).unwrap();
 
@@ -455,6 +474,63 @@ mod tests {
         s.load(PATH).unwrap();
         assert!(s.reevaluate(&dfs(), &[], None).unwrap().reports.is_empty());
         assert_eq!(s.run_pair(&dfs(), 0, 2, &[], None).unwrap().paths, Some(1));
+
+        // Back to the first one: nothing to compute
+        s.load(SQUARE).unwrap();
+        let back = s.run_pair(&dfs(), 0, 2, &[], None).unwrap();
+        assert_eq!((back.paths, back.times.paths_ms), (Some(1), None));
+    }
+
+    #[test]
+    fn all_graphs_share_one_limit() {
+        let mut s = Session::new(SQUARE, clock).unwrap();
+        s.layers.limit = 3;
+        s.run_pair(&dfs(), 0, 1, &[], None).unwrap();
+        s.run_pair(&dfs(), 0, 3, &[], None).unwrap();
+
+        s.load(PATH).unwrap();
+        s.run_pair(&dfs(), 0, 2, &[], None).unwrap();
+        assert_eq!(s.layers.sets(), 3);
+
+        s.load(SQUARE).unwrap();
+        assert_eq!(cached(&s), [(0, 3)]);
+    }
+
+    #[test]
+    fn a_pair_the_other_way_round_comes_from_the_cache() {
+        let mut s = Session::new(PATH, clock).unwrap();
+        s.run_pair(&sdp(), 2, 0, &[Uniform(0.9)], Some(Uniform(0.8)))
+            .unwrap();
+
+        let r = s
+            .run_pair(&sdp(), 0, 2, &[Uniform(0.9)], Some(Uniform(0.8)))
+            .unwrap();
+        let mut path = |src, dst| {
+            let sets = s.sets(&sdp(), src, dst, WireSetKind::Paths, true);
+            sets.unwrap().sets.unwrap()
+        };
+
+        assert_eq!((r.src, r.dst, r.times.paths_ms), (0, 2, None));
+        assert!((r.availability[0] - 0.9f64.powi(3) * 0.8f64.powi(2)).abs() < 1e-12);
+        assert_eq!(path(0, 2), [[0, 3, 1, 4, 2]]);
+        assert_eq!(path(2, 0), [[2, 4, 1, 3, 0]]);
+    }
+
+    /// Edge i is node n + i of the link graph, so another order is another link graph.
+    #[test]
+    fn links_in_another_order_are_not_mixed_up() {
+        let mut s = Session::new(PATH, clock).unwrap();
+        s.run_pair(&sdp(), 0, 2, &[Uniform(0.9)], Some(Uniform(0.8)))
+            .unwrap();
+        let swapped = r#"{"nodes": [{"id": "a"}, {"id": "b"}, {"id": "c"}],
+            "edges": [{"source": "b", "target": "c"}, {"source": "a", "target": "b"}]}"#;
+
+        s.load(swapped).unwrap();
+        s.run_pair(&sdp(), 0, 2, &[Uniform(0.9)], Some(Uniform(0.8)))
+            .unwrap();
+
+        let sets = s.sets(&sdp(), 0, 2, WireSetKind::Paths, true).unwrap();
+        assert_eq!(sets.sets.unwrap(), [[0, 4, 1, 3, 2]]);
     }
 
     #[test]
@@ -536,15 +612,16 @@ mod tests {
 
     /// Square pairs hold 1 (adjacent) or 2 (opposite) path sets.
     fn cached(s: &Session) -> Vec<(NodeId, NodeId)> {
-        let mut pairs = s.plain.pairs.clone();
-        pairs.retain(|&(a, b)| s.plain.cache.pair_sets(a, b) > 0);
+        let layer = &s.layers.all[&s.plain];
+        let mut pairs = layer.pairs.clone();
+        pairs.retain(|&(a, b)| layer.cache.pair_sets(a, b) > 0);
         pairs
     }
 
     #[test]
     fn over_the_limit_the_least_recently_used_pairs_are_evicted() {
         let mut s = Session::new(SQUARE, clock).unwrap();
-        s.cache_limit = 3;
+        s.layers.limit = 3;
         s.run_pair(&dfs(), 0, 1, &[], None).unwrap();
         s.run_pair(&dfs(), 0, 2, &[], None).unwrap();
         s.run_pair(&dfs(), 1, 3, &[], None).unwrap();
@@ -559,7 +636,7 @@ mod tests {
     #[test]
     fn reading_sets_counts_as_a_use() {
         let mut s = Session::new(SQUARE, clock).unwrap();
-        s.cache_limit = 2;
+        s.layers.limit = 2;
         s.run_pair(&dfs(), 0, 1, &[], None).unwrap();
         s.run_pair(&dfs(), 0, 2, &[], None).unwrap();
 
@@ -572,7 +649,7 @@ mod tests {
     #[test]
     fn a_pair_over_the_limit_alone_is_kept_until_the_next_run() {
         let mut s = Session::new(SQUARE, clock).unwrap();
-        s.cache_limit = 1;
+        s.layers.limit = 1;
         s.run_pair(&dfs(), 0, 1, &[], None).unwrap();
 
         s.run_pair(&dfs(), 0, 3, &[], None).unwrap();
@@ -615,17 +692,10 @@ mod tests {
         assert_eq!(again[0].availability, [0.125]);
     }
 
-    /// The link graph is built only when a run first lets links fail.
     #[test]
     fn link_graph_is_built_on_first_use() {
         let mut s = Session::new(PATH, clock).unwrap();
-        s.load(PATH).unwrap();
-
-        assert!(s.links.is_none());
-        let none = s.sets(&sdp(), 0, 2, WireSetKind::Paths, true).unwrap();
-        assert_eq!(none.sets, None);
-        let empty = s.reevaluate(&sdp(), &[Uniform(0.9)], Some(Uniform(0.8)));
-        assert!(empty.unwrap().reports.is_empty());
+        s.run_pair(&sdp(), 0, 2, &[Uniform(0.9)], None).unwrap();
         assert!(s.links.is_none());
 
         s.run_pair(&sdp(), 0, 2, &[Uniform(0.9)], Some(Uniform(0.8)))
@@ -634,10 +704,6 @@ mod tests {
 
         let again = s.reevaluate(&sdp(), &[Uniform(0.5)], Some(Uniform(1.0)));
         assert_eq!(again.unwrap().reports[0].availability, [0.125]);
-
-        // Another graph drops the link graph until links fail again
-        s.load(SQUARE).unwrap();
-        assert!(s.links.is_none());
     }
 
     /// Path a-b-c with probabilities in the file; links 3 and 4 have their own too.

@@ -37,7 +37,7 @@ impl Engine {
         })
     }
 
-    /// Switches topology; computed sets are kept if the graph is unchanged.
+    /// Switches topology; the sets of earlier ones are kept, up to a limit.
     pub fn load(&mut self, topology_json: &str) -> Result<(), JsError> {
         self.session.load(topology_json).map_err(err)
     }

@@ -72,12 +72,9 @@ class Slot {
   }
 }
 
-// Link-graph pairs live in another cache than plain ones
-const key = (src: number, dst: number, links: boolean) => `${links ? "l" : "n"}${src}-${dst}`;
-
 export class Pool {
   private slots: Slot[];
-  /// Pair key -> index of the Worker that last ran it
+  /// Pair key -> index of the Worker that last ran it, for every graph opened so far
   private owner = new Map<string, number>();
   private json: string | null = null;
   private graph: string | null = null;
@@ -95,15 +92,19 @@ export class Pool {
     return this.slots.length;
   }
 
+  /// Link-graph pairs live in another cache than plain ones; both ways round share one.
+  private key(src: number, dst: number, links: boolean) {
+    return `${this.graph} ${links ? "l" : "n"}${Math.min(src, dst)}-${Math.max(src, dst)}`;
+  }
+
   algorithms() {
     return this.slots[0].call("algorithms", {});
   }
 
-  /// Loads the topology in every Worker; their caches survive if the graph is unchanged.
+  /// Loads the topology in every Worker; they keep the caches of earlier ones.
   async open(json: string): Promise<TopologyView> {
     const views = await Promise.all(this.slots.map((s) => s.call("open", { json })));
     this.json = json;
-    if (views[0].graph !== this.graph) this.owner.clear();
     this.graph = views[0].graph;
     return views[0];
   }
@@ -115,7 +116,7 @@ export class Pool {
     const own: Pair[][] = this.slots.map(() => []);
     const shared: Pair[] = [];
     for (const p of pairs) {
-      const o = this.owner.get(key(p[0], p[1], links));
+      const o = this.owner.get(this.key(p[0], p[1], links));
       (o === undefined ? shared : own[o]).push(p);
     }
     // Own pairs first, then new ones, then the back of the longest other queue
@@ -127,7 +128,7 @@ export class Pool {
       for (let p = next(i); p && !this.cancelled && !failed; p = next(i)) {
         try {
           const r = await this.slots[i].call("runPair", { ...args, src: p[0], dst: p[1] });
-          this.owner.set(key(p[0], p[1], links), i);
+          this.owner.set(this.key(p[0], p[1], links), i);
           onReport(r);
         } catch (e) {
           failed = true;
@@ -164,13 +165,13 @@ export class Pool {
     const outs = await Promise.all(this.slots.map((s) => s.call("reevaluate", args)));
     // A stolen pair can still sit in its old Worker's cache; keep the owner's report
     const reports = outs.flatMap((out, i) =>
-      out.reports.filter((r) => this.owner.get(key(r.src, r.dst, links)) === i),
+      out.reports.filter((r) => this.owner.get(this.key(r.src, r.dst, links)) === i),
     );
     return reports.sort((a, b) => a.src - b.src || a.dst - b.dst);
   }
 
   sets(plan: PlanSpec, src: number, dst: number, kind: SetKind, links: boolean): Promise<Sets> {
-    const slot = this.slots[this.owner.get(key(src, dst, links)) ?? 0];
+    const slot = this.slots[this.owner.get(this.key(src, dst, links)) ?? 0];
     return slot.call("sets", { plan, src, dst, kind, links });
   }
 }
