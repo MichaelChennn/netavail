@@ -73,7 +73,7 @@ async function answer(url: string, request: { mode?: string; destination?: strin
 const page = { mode: "navigate", destination: "document" };
 
 test("the page and its Workers get the headers and keep their own", async () => {
-  for (const [url, request] of [[SITE, page], [`${SITE}?a#b`, page], [`${SITE}app.html`, page], [`${SITE}assets/worker.js`, { destination: "worker" }]] as const) {
+  for (const [url, request] of [[SITE, page], [`${SITE}?a#b`, page], [`${SITE}index.html`, page], [`${SITE}assets/worker.js`, { destination: "worker" }]] as const) {
     const { headers } = (await answer(url, request))!;
     expect(headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
     expect(headers.get("Cross-Origin-Embedder-Policy")).toBe("require-corp");

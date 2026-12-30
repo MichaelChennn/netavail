@@ -1,4 +1,4 @@
-//! Topology JSON, the input format of the CLI and the browser demo.
+//! Topology JSON, the input format of the CLI and the web page.
 
 use std::collections::HashMap;
 use std::fmt;
