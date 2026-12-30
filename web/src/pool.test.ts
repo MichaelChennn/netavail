@@ -172,7 +172,7 @@ describe("Pool", () => {
     expect(kept.length).toBe(pairs.length - 1);
   });
 
-  it("forgets owners when another graph is opened", async () => {
+  it("knows the owners of every graph opened so far", async () => {
     const { pool } = await setup(2);
     await run(pool, [[0, 1], [0, 2]]);
     const second = (await owner(pool, [0, 1])) === 1 ? [0, 1] : [0, 2];
@@ -181,6 +181,16 @@ describe("Pool", () => {
     expect(await owner(pool, second as Pair)).toBe(1);
     await pool.open("other");
     expect(await owner(pool, second as Pair)).toBe(0);
+    await pool.open("g");
+    expect(await owner(pool, second as Pair)).toBe(1);
+  });
+
+  it("sends a pair the other way round to the same Worker", async () => {
+    const { pool } = await setup(2);
+    await run(pool, [[0, 1], [0, 2]]);
+
+    expect(await owner(pool, [1, 0])).toBe(await owner(pool, [0, 1]));
+    expect(await owner(pool, [2, 0])).toBe(await owner(pool, [0, 2]));
   });
 
   it("stops handing out pairs after a call fails", async () => {
