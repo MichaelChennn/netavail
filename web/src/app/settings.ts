@@ -46,6 +46,9 @@ const isXY = (p: unknown): p is XY => Array.isArray(p) && p.length === 2 && p.ev
 export const names = item("names", flag);
 /// The list is a narrow rail
 export const folded = item("folded", flag);
+/// How the numbers of all pairs are shown
+export type Look = "matrix" | "list";
+export const look = item("look", (saved): Look | undefined => (saved === "matrix" || saved === "list" ? saved : undefined));
 /// Long runs start without a word before them
 export const warned = item("warned", flag);
 /// Where the user moved the nodes of a topology, around the centre of the map

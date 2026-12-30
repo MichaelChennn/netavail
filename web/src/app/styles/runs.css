@@ -15,7 +15,7 @@
 
 /* A button in place of the number, once the pointer is there */
 #gallery .drop { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; font-size: 14px; opacity: 0; }
-.ran:has(.drop):is(:hover, :focus-within:has(:focus-visible)) .fig { visibility: hidden; }
+.ran:is(:hover, :focus-within:has(:focus-visible)) .fig { visibility: hidden; }
 #gallery .ran:is(:hover, :focus-within:has(:focus-visible)) .drop { opacity: 1; }
 #gallery .ran .drop:hover { background: #555; color: #fff; }
 
@@ -38,8 +38,19 @@
 .ran.unseen .stop-dot { border-color: var(--sign); background: var(--sign); }
 .ran.unseen .fig { color: var(--sign); }
 
+/* Just deleted: a press on the row takes it back, until the bar has run out */
+.leaving .what-ran { color: #999; text-decoration: line-through; }
+#gallery .ran.leaving > button > .icon { margin-right: 2px; font-size: 16px; color: var(--sign); }
+.left { position: absolute; left: 52px; right: 12px; bottom: 3px; height: 2px; background: var(--sign); transform-origin: 0; animation: run-out var(--undo) linear var(--since) both; }
+@keyframes run-out { to { transform: scaleX(0); } }
+.leaving::after { content: ""; position: absolute; z-index: 2; left: 28px; top: 12px; width: 12px; height: 12px; border: 2px solid #999; border-radius: 50%; background: var(--ink); pointer-events: none; }
+
 /* Folded, only the stations stay */
 .folded #gallery :is(.what-ran, .fig), .folded #gallery .drop { display: none; }
+.folded .leaving .left { left: 12px; }
+.folded #gallery .leaving > button { padding: 0; justify-content: center; }
+.folded #gallery .leaving > button > .icon { position: relative; z-index: 3; margin: 0; background: var(--ink); }
+.folded .leaving::after { display: none; }
 
 /* With a run on show the hanging sign says which; pressing it opens the line, the cross leaves the run */
 #hang { position: fixed; top: 0; left: calc(50% + 144px); display: none; padding-top: 24px; transform: translateX(-50%); }

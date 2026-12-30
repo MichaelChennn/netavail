@@ -1,14 +1,15 @@
-// What came out for one pair, in a panel at the bottom that can be pulled up. Each of its sets is
-// a small line of its own; choosing one shows it on the map.
+// What came out, in a panel at the bottom that can be pulled up: all pairs, or the sets of one.
+// Each set is a small line of its own; choosing one shows it on the map.
 import type { SetKind } from "../pkg/netavail_wasm";
 import { Cancelled } from "../pool";
 import { info } from "./card";
 import { button, icon, span } from "./dom";
 import type { Redo } from "./engine";
 import { LINE } from "./line";
+import { createPairs } from "./pairs";
 import { elapsed, stepList } from "./parts";
 import { RESULTS } from "./route";
-import { find, kindsOf, stepsOf, type Report, type Run } from "./runs";
+import { find, isAll, kindsOf, stepsOf, type Report, type Run } from "./runs";
 import { availabilityText, bySize, rowsShown, type Sets } from "./sets";
 import { clock, duration } from "./time";
 
@@ -19,6 +20,8 @@ export type ResultHost = {
   numbers(): boolean;
   /// Shows a set on the map, or none.
   mark(kind?: SetKind, set?: number[]): void;
+  /// Another pair of a run of all pairs is in sight.
+  looked(): void;
   /// The sets of a pair; nothing when they are gone and `anew` is not set.
   sets(run: Run, report: Report, anew: boolean): Promise<Sets | undefined>;
   stopSets(): void;
@@ -44,9 +47,11 @@ const QUIET_MS = 150;
 
 export function createResult(root: HTMLElement, host: ResultHost) {
   let run: Run | undefined;
-  /// The pair on show, and its sets once they are there
+  /// The pair on show, and its sets once they are there; nothing while all pairs are on show
   let report: Report | undefined;
   let sets: Sets = {};
+  /// Picked the other way round, the paths start at the other end
+  let turned = false;
   let stale = false;
   let kind: SetKind = "paths";
   let chosen: number | undefined;
@@ -66,7 +71,19 @@ export function createResult(root: HTMLElement, host: ResultHost) {
   const edge = span("pull-edge");
   /// In place of the sets: the button to compute them, or to stop that
   const wait = span("wait");
-  root.replaceChildren(edge, pull, span("side", big, times, tabs), span("body", rows, wait));
+  const back = button("Back to all pairs", () => goBack(), icon("left"), icon("all"), span("one", "All pairs"));
+  back.className = "back";
+  const pairs = createPairs({
+    labels: host.labels,
+    numbers: host.numbers,
+    looked: host.looked,
+    openSets: (pair, first) => openPair(pair, first),
+    resized() {
+      height = 0;
+      place(320);
+    },
+  });
+  root.replaceChildren(edge, pull, span("side", back, big, times, tabs), span("body", rows, wait), pairs.side, pairs.body);
 
   const clamp = (h: number) => Math.max(MIN, Math.min(h, innerHeight - LINE - MAP_MIN));
   /// How much of the window the panel takes.
@@ -74,13 +91,15 @@ export function createResult(root: HTMLElement, host: ResultHost) {
 
   /// As high as the longer of the two lists, up to a limit, and as the numbers beside it.
   function fitting() {
+    if (!report) return pairs.height();
     const counts = kindsOf(run!).map((k) => report!.counts[k] ?? 0);
-    const side = [big, times, tabs].reduce((sum, el) => sum + el.offsetHeight, 0);
+    const side = [back, big, times, tabs].reduce((sum, el) => sum + el.offsetHeight, 0);
     return Math.max(rowsShown(counts, MOST_ROWS) * size().row + EXTRA, side + 4);
   }
 
   function place(ms?: number) {
     root.classList.toggle("shown", run !== undefined);
+    root.classList.toggle("all-pairs", run !== undefined && !report);
     root.classList.toggle("folded-down", folded);
     root.classList.toggle("stale", stale);
     root.inert = run === undefined;
@@ -149,7 +168,10 @@ export function createResult(root: HTMLElement, host: ResultHost) {
 
   /// Other sets, or another way of naming nodes.
   function render() {
-    if (!run || !report) return;
+    if (!run) return;
+    back.hidden = !isAll(run);
+    if (isAll(run)) pairs.render();
+    if (!report) return;
     const { availability, counts } = report;
     big.textContent = availability === undefined ? "" : availabilityText(availability);
     big.title = availability === undefined ? "" : String(availability);
@@ -267,7 +289,8 @@ export function createResult(root: HTMLElement, host: ResultHost) {
       clearTimeout(quiet);
       if (!got) return ask("run", cost);
       ask();
-      sets = { paths: got.paths && bySize(got.paths), cuts: got.cuts && bySize(got.cuts) };
+      const paths = got.paths && bySize(got.paths).map((s) => (turned ? [...s].reverse() : s));
+      sets = { paths, cuts: got.cuts && bySize(got.cuts) };
       render();
       if (!stale) choose(list().length ? 0 : undefined);
     } catch (e) {
@@ -282,28 +305,58 @@ export function createResult(root: HTMLElement, host: ResultHost) {
     }
   }
 
+  /// Shows a pair without its sets yet, or all pairs.
+  function showReport(next?: Report, first: SetKind = "paths") {
+    host.stopSets();
+    report = next;
+    sets = {};
+    kind = first;
+    chosen = undefined;
+    height = 0;
+    ask();
+    host.mark();
+    render();
+    rows.scrollTop = 0;
+  }
+
+  /// The sets of one of all pairs.
+  function openPair([a, b]: [number, number], first: SetKind) {
+    const next = find(run!, a, b)!;
+    turned = next.src !== a;
+    showReport(next, first);
+    place(320);
+    load();
+  }
+
+  function goBack() {
+    showReport();
+    place(320);
+  }
+
   return {
     foot,
+    /// All pairs are on show, or the sets of one of them.
+    all: () => run !== undefined && isAll(run) && !stale,
+    opened: () => run !== undefined && isAll(run) && report !== undefined,
+    goBack,
+    /// A station was pressed on the map while all pairs are on show.
+    station: pairs.station,
+    inSight: pairs.inSight,
+    picked: pairs.picked,
     /// Other labels.
     render,
-    /// Shows a run of one pair, with the first set on the map as soon as it is there; without one
-    /// the panel goes away. The map has to follow.
+    /// Shows a run, with the first set of a pair on the map as soon as it is there; without one the
+    /// panel goes away. The map has to follow.
     set(next?: Run) {
       if (!next && !run) return;
-      host.stopSets();
-      const same = next && next.pair.from === run?.pair.from && next.pair.to === run?.pair.to;
-      if (!same) height = 0;
+      const { from, to } = next?.pair ?? {};
+      const pulled = next && from === run?.pair.from && to === run?.pair.to ? height : 0;
       run = next;
-      report = next && find(next, next.pair.from!, next.pair.to!);
-      sets = {};
-      kind = next?.choice.goal === "cuts" ? "cuts" : "paths";
-      chosen = undefined;
-      stale = false;
+      stale = turned = false;
       if (next) folded = false;
-      ask();
-      host.mark();
-      render();
-      rows.scrollTop = 0;
+      if (next && isAll(next)) pairs.set(next);
+      showReport(next && from !== undefined && to !== undefined ? find(next, from, to) : undefined, next?.choice.goal === "cuts" ? "cuts" : "paths");
+      height = pulled;
       place();
       if (report) load();
     },
