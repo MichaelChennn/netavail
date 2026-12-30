@@ -7,12 +7,32 @@
   </head>
   <body>
     <svg id="stage" role="img"></svg>
+    <button id="play" type="button" title="Choose algorithms" aria-label="Choose algorithms" aria-controls="line">
+      <svg viewBox="0 0 160 88" fill="none" aria-hidden="true">
+        <g class="board">
+          <path d="M42 0V24M118 0V24" stroke="#121212" stroke-width="3.5" />
+          <path d="M16 22H144V68H16z" fill="#121212" />
+          <path d="M100 26H140V64H100z" fill="#ffd400" />
+          <path d="M112 34.5v21L130 45z" fill="#121212" />
+          <path d="M34 45H82" stroke="#fff" stroke-width="3.5" />
+          <g fill="#121212" stroke="#fff" stroke-width="3">
+            <circle cx="34" cy="45" r="5.5" /><circle cx="58" cy="45" r="5.5" /><circle cx="82" cy="45" r="5.5" />
+          </g>
+        </g>
+      </svg>
+    </button>
+    <div id="line" role="group" aria-label="Algorithms">
+      <div id="route"></div>
+      <button id="shut" type="button" title="Fold the algorithms" aria-label="Fold the algorithms"></button>
+    </div>
     <nav id="gallery" aria-label="Topologies"></nav>
     <button id="fold" type="button" aria-controls="gallery"></button>
     <div id="links">
       <a id="docs" href="./docs/" target="_blank" rel="noopener" title="Docs" aria-label="Docs"></a>
       <a id="github" href="https://github.com/MichaelChennn/netavail" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"></a>
     </div>
+    <aside id="table" aria-label="p of single nodes and links" inert></aside>
+    <button id="flap" type="button" aria-controls="table"></button>
     <div id="source" role="group" aria-label="Source"></div>
     <div id="tools" role="toolbar" aria-label="View"></div>
     <script type="module" src="./src/app/main.ts"></script>

@@ -1,0 +1,35 @@
+/* The table for single p's */
+#table { position: fixed; top: 104px; right: 0; bottom: var(--foot, 0px); width: 320px; display: flex; flex-direction: column; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; transform: translateX(100%); visibility: hidden; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s; }
+.tabled #table { transform: none; visibility: visible; transition-delay: 0s; }
+.tabled #tools { right: 340px; }
+/* Its tab sticks out at the middle of the edge, like the line's; folded, it opens the table */
+#flap { position: fixed; top: max(124px, min(50% + 52px - var(--foot, 0px) / 2, 100% - var(--foot, 0px) - 250px)); right: 0; width: 28px; height: 40px; margin-top: -20px; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 16px; visibility: hidden; transition: right .32s cubic-bezier(.2, .8, .2, 1); }
+.lined.with-p #flap { visibility: visible; }
+.tabled #flap { right: 320px; }
+#flap:hover { background: #333; }
+#flap:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+.tabs { display: flex; height: 48px; flex: none; }
+.tabs button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+.tabs button:not([aria-pressed="true"]):hover { background: #333; }
+.tabs [aria-pressed="true"] { background: var(--sign); color: var(--ink); }
+.tabs button:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+.tabs [aria-pressed="true"]:focus-visible { outline-color: var(--ink); }
+.own-count { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tabs .own-count { min-width: 20px; padding: 3px 5px 1px; background: #fff; color: var(--ink); line-height: 16px; text-align: center; }
+.rows { scrollbar-gutter: stable; flex: 1; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #555 transparent; padding-bottom: 12px; }
+.row { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; }
+.row.all { flex: none; height: 56px; padding-right: 24px; border-bottom: 1px solid #333; font-weight: 700; }
+/* A long link name takes two lines, so that no two rows read the same */
+.row:not(.all) .name { white-space: normal; line-height: 17px; }
+.row:hover, .row:focus-within { background: #262626; }
+.row input { width: 88px; height: 30px; padding: 3px 8px 0; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; background: none; border: 1px solid #444; border-radius: 0; }
+.row input::placeholder { color: #888; opacity: 1; }
+.row.own:not(.all) input, .row.all input { background: #fff; color: var(--ink); border-color: #fff; }
+.row input:focus { outline: 2px solid var(--sign); outline-offset: 1px; }
+.row input[aria-invalid] { background: #bbb; color: var(--ink); text-decoration: line-through; }
+.row button { visibility: hidden; display: grid; place-items: center; width: 28px; height: 28px; font-size: 14px; }
+.row.own button { visibility: visible; }
+.row button:hover { background: #444; }
+.row button:focus-visible { outline: 2px solid var(--sign); }
+
+@media (prefers-reduced-motion: reduce) { #table, #flap { transition: none; } }

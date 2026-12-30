@@ -5,6 +5,11 @@
 .edge line { stroke-linecap: round; }
 .casing { stroke: var(--ground); stroke-width: calc(var(--link) + 5px); }
 .line { stroke: var(--ink); stroke-width: var(--link); }
+/* A link is easy to hit while the table is open: a click goes to its row */
+.edge .grip { stroke: transparent; stroke-width: max(var(--link) + 5px, 18px); }
+.tabled .edge { cursor: pointer; }
+.tabled #stage:not(.dragging) .edge:hover .casing { stroke: var(--ink); }
+.tabled #stage:not(.dragging) .edge:hover .line { stroke: var(--sign); }
 .edge.on .casing { stroke: var(--ink); }
 .edge.on .line { stroke: var(--sign); }
 .node { cursor: pointer; }
@@ -20,6 +25,25 @@
 .named .crowded { display: none; }
 .named .near .crowded { display: inline; }
 .named .on text { font-weight: 800; }
+
+/* The chosen ends on the map: bigger stations, names on a sign */
+.plate { display: none; fill: var(--ink); }
+.end .dot { fill: var(--sign); stroke-width: 5; }
+#stage.named .end .plate { display: inline; }
+#stage.named .end text { display: inline; fill: var(--sign); stroke: none; font-weight: 800; }
+
+/* S and T, in the station or on a badge at its corner */
+.mark { pointer-events: none; }
+#stage .node.end .letter { fill: var(--ink); stroke: none; font-size: 15px; font-weight: 850; }
+.badge rect { fill: var(--ink); }
+#stage .node.end .badge .letter { fill: var(--sign); font-size: 13px; }
+
+/* What a p is for lights up; p's that differ stand on the map */
+.lit .dot { fill: var(--sign); }
+.edge.lit .casing { stroke: var(--ink); }
+.edge.lit .line { stroke: var(--sign); }
+#stage .own-p { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#stage text.own-p { paint-order: stroke; stroke: var(--ground); stroke-width: 5px; stroke-linejoin: round; }
 
 /* Tools */
 #tools { position: fixed; right: 20px; bottom: calc(var(--foot, 0px) + 20px); display: flex; flex-direction: column; background: var(--ink); color: #fff; }

@@ -1,0 +1,86 @@
+/* The algorithm line: a station per algorithm, then the sign with what comes out */
+#line { position: fixed; inset: 0 0 auto 288px; height: 104px; display: flex; justify-content: center; background: var(--ground); border-bottom: 1px solid var(--ink); transform: translateY(-140px); visibility: hidden; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s; }
+.lined #line { transform: none; visibility: visible; transition-delay: 0s; }
+.folded #line { left: 72px; }
+
+/* Folded, the line is a hanging sign to press */
+#play { position: fixed; top: 0; left: calc(50% + 144px); width: 160px; height: 88px; margin-left: -80px; transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .16s, visibility 0s .24s; }
+#play svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.folded #play { left: calc(50% + 36px); }
+.lined #play { transform: translateY(-88px); opacity: 0; visibility: hidden; }
+html:not(.lined) #play { transition-delay: 0s; }
+#play:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+#play:hover .board { transform-origin: 80px 0; animation: swing .7s ease-out; }
+@keyframes swing { 25% { transform: rotate(3deg); } 55% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
+
+#shut { position: absolute; top: 100%; left: 50%; margin-left: -20px; width: 40px; height: 28px; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 16px; }
+#shut:hover { background: #333; }
+#shut:focus-visible { outline: 2px solid var(--sign); outline-offset: -3px; }
+.track { position: relative; display: flex; height: 100%; padding-top: 18px; }
+.track::before { content: ""; position: absolute; left: var(--left, 40px); right: var(--right, 40px); top: 30px; height: 12px; background: linear-gradient(var(--sign) 0 0) no-repeat 0 0 / 100% 100% var(--ground); border: 2.5px solid var(--ink); }
+#route { display: flex; }
+.cell { position: relative; width: 168px; transition: width .28s cubic-bezier(.2, .8, .2, 1), opacity .18s; }
+.cell.off { width: 0; opacity: 0; }
+.stop { position: absolute; inset: 0 auto auto 50%; transform: translateX(-50%); width: 100%; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.stop:disabled { cursor: default; }
+.ring { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ground); border: 3.5px solid var(--ink); font-size: 18px; }
+.label { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.label .icon { font-size: 12px; stroke-width: 2.2; }
+.stop:not(:disabled):hover .ring, .stop[aria-expanded="true"] .ring { background: var(--sign); }
+.stop:focus-visible { outline: none; }
+.stop:focus-visible .ring { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sign { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 12px; background: var(--ink); color: var(--sign); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.sign .one { padding-top: 3px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.goal .sign .one { max-width: none; }
+.sign .icon { font-size: 18px; }
+.sign .icon:last-child { font-size: 12px; stroke-width: 2.2; }
+.sign:hover, .sign[aria-expanded="true"] { background: #333; }
+.sign:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.end-cell { width: auto; }
+.menu { position: absolute; z-index: 1; top: 72px; left: 50%; transform: translateX(-50%); min-width: 208px; background: var(--ink); color: #fff; }
+.end-cell .menu { top: 42px; left: 0; transform: none; min-width: 100%; }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 14px; text-align: left; font-size: 16px; font-weight: 600; }
+.menu .icon { font-size: 17px; }
+.menu button:not(:disabled):hover, .menu button:focus-visible { background: #333; outline: none; }
+.menu button:disabled { color: #777; cursor: default; }
+.menu [aria-pressed="true"], .menu [aria-pressed="true"]:not(:disabled):hover { background: var(--sign); color: var(--ink); }
+.menu [aria-pressed="true"]:focus-visible { background: var(--sign); box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* The pair: all of them, or two lists */
+.pairs { width: 340px; }
+.count { font-variant-numeric: tabular-nums; font-weight: 700; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #333; }
+.column { min-width: 0; }
+.column + .column { border-left: 1px solid #333; }
+.head { display: block; padding: 11px 14px 6px; font-size: 13px; font-weight: 700; color: #aaa; }
+.list { display: block; max-height: min(340px, 100vh - 260px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #555 transparent; }
+.list button { height: 34px; }
+
+/* The p's: nodes and links */
+.p { display: flex; align-items: center; justify-content: center; gap: 10px; position: absolute; top: 43px; left: 50%; transform: translateX(-50%); padding: 0 4px; height: 20px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.one-p { display: inline-flex; align-items: center; gap: 4px; }
+.p > .icon { font-size: 12px; stroke-width: 2.2; margin-left: -4px; }
+.p:hover { background: var(--sign); }
+.p:focus-visible { outline: 2px solid var(--ink); }
+.p.none { visibility: hidden; }
+.end-cell .probs { top: 72px; left: auto; right: 0; padding-top: 6px; }
+.prob { display: grid; grid-template-columns: 104px repeat(4, auto); align-items: center; gap: 6px 2px; padding: 10px 14px 12px; }
+.prob:hover, .prob:focus-within { background: #262626; }
+.what { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+.own-note { color: #aaa; font-weight: 600; }
+.probs > button { height: 44px; border-top: 1px solid #333; }
+.prob input { width: 92px; height: 34px; padding: 3px 8px 0; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 0; border-radius: 0; }
+.prob input:focus { outline: 2px solid var(--sign); outline-offset: 1px; }
+.prob input[aria-invalid] { background: #bbb; text-decoration: line-through; }
+.menu .prob button { width: auto; height: 34px; padding: 3px 9px 0; justify-content: center; }
+
+/* A narrow window keeps the whole line in sight */
+#line { container-type: inline-size; }
+@container (max-width: 900px) {
+  .cell:not(.end-cell, .off) { width: 124px; }
+  .label, .p, .about { font-size: 14px; }
+  .sign { font-size: 15px; gap: 7px; padding: 0 9px; }
+  .sign .one { max-width: 66px; }
+  .goal .sign .one { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cell, #line, #play { transition: none; } #play:hover .board { animation: none; } }
