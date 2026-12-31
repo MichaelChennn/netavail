@@ -60,5 +60,7 @@ A value changed in one place changes in both, and here.
 - GitHub shows an SVG as an image, without web fonts or scripts. Turn Overpass text into paths, and put the words in `<title>`, `<desc>` and the `alt` text.
 - Give each image its own white ground, so that one file works in GitHub's light and dark themes.
 - Draw at 1200 units wide and check it at 900px and 360px.
-- Networks use the positions in `web/public/topologies/`, and numbers come from a real run. The two ends are `S` and `T`.
+- Networks use the positions in `web/public/topologies/`, and numbers come from a real run. The two ends are `S` and `T`, or their numbers where the picture repeats an output.
+- A picture hangs from a black line along its top edge, its signs on posts. The hero shows the whole network in black, with one path on it in green.
+- `tools/readme_images.py` draws them all. Change the script, not the SVG files.
 - Commands, tables and links stay in Markdown.

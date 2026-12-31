@@ -1,27 +1,30 @@
 <p align="center">
   <img src="./assets/readme/hero.svg" width="100%"
-       alt="netavail: how likely two nodes in a network can still reach each other. Shown on the Germany_17 network, node 0 to 16.">
+       alt="netavail: how likely is it that two nodes in a network can still reach each other? On the Germany_17 network, Berlin reaches Cologne with probability 0.7974 when every node is up with probability 0.9.">
 </p>
 
-[![CI](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml/badge.svg)](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml)
-[![License: MITNC-1.1](https://img.shields.io/badge/license-MITNC--1.1-red.svg)](LICENSE)
+<p align="center">
+  <a href="https://michaelchennn.github.io/netavail/"><img src="./assets/readme/button-open.svg" height="46" alt="Open web page"></a>
+  <a href="https://michaelchennn.github.io/netavail/docs/"><img src="./assets/readme/button-docs.svg" height="46" alt="Read the docs"></a>
+  <a href="https://michaelchennn.github.io/netavail/docs/cli/"><img src="./assets/readme/button-cli.svg" height="46" alt="CLI reference"></a>
+  <a href="https://michaelchennn.github.io/netavail/docs/python/"><img src="./assets/readme/button-python.svg" height="46" alt="Python package"></a>
+</p>
 
-netavail tells you how likely it is that two nodes in a network can still reach each other
-when nodes and links can fail. It finds the minimal path sets and minimal cut sets between
-the two nodes, then computes the availability from them.
+netavail takes a network whose nodes and links can fail, and tells you how likely it is that two
+nodes can still reach each other. Try it on the web page, with nothing to install.
+
+[![CI](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml/badge.svg)](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml)
+[![License: MITNC-1.1](https://img.shields.io/badge/license-MITNC--1.1-121212.svg)](LICENSE)
+
+## How it works
+
+netavail finds the minimal path sets and the minimal cut sets between the two nodes, and computes
+the availability from them.
 
 <p align="center">
   <img src="./assets/readme/concepts.svg" width="100%"
-       alt="A five-node network from S to D. Path sets: {S,a,D} and {S,b,c,D}. Cut sets: {S}, {D}, {a,b}, {a,c}. With every node up with probability 0.9, S reaches D with probability 0.79461.">
+       alt="A five-node network from S to T. Path sets: {S, a, T} and {S, b, c, T}. Cut sets: {S}, {T}, {a, b} and {a, c}. With every node up with probability 0.9, S reaches T with probability 0.7946.">
 </p>
-
-- 18 real networks are built in, so you can try it without writing any files.
-- 10 algorithms to pick from, and a `bench` command to compare their speed and results.
-- Nodes and links can each have their own probability of being up.
-
-**Web page:** <https://michaelchennn.github.io/netavail/>
-
-**Docs:** <https://michaelchennn.github.io/netavail/docs/>
 
 ## Install
 
@@ -37,32 +40,23 @@ On Windows, in PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"
 ```
 
-This puts `netavail` in `~/.local/bin`. Check it with `netavail -h`.
-You can also download it yourself from the
-[Releases page](https://github.com/MichaelChennn/netavail/releases/latest).
-
-### Build with Cargo
-
-Or build it with Rust. If you don't have Rust, get it from <https://rustup.rs>. Then run:
+For Python 3.10 or later:
 
 ```sh
-cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked
+pip install netavail
 ```
 
-This puts a `netavail` command on your PATH.
+There are also [downloads](https://github.com/MichaelChennn/netavail/releases/latest) and a
+[build with Cargo](https://michaelchennn.github.io/netavail/docs/installation/#cargo).
 
 ## Quick start
 
-All examples use `Germany_17`, a network that comes with netavail, so you need no files.
-Nodes are given by their id or label. Each command also prints how long it took on the
-first line (to stderr); it is left out below.
+### Availability
 
-### Availability of one pair
-
-How likely is node 0 to reach node 16?
+How likely is Berlin (node 0) to reach Cologne (node 16)?
 
 ```sh
-netavail avail Germany_17 0 16
+netavail avail Germany_17 Berlin Cologne
 ```
 
 ```text
@@ -73,17 +67,10 @@ p        availability
 0.9999   0.9998000000
 ```
 
-Each row: if every node is up with probability `p`, node 0 reaches node 16 with this
-probability. Pick your own values with `--p 0.95,0.995`.
+`p` is how likely each node is to be up. Set your own values with `--p 0.95,0.995`.
+To see the formula behind a number, use `netavail expr Germany_17 0 16`.
 
-To see where such a number comes from, `expr` lists the path or cut sets, the formula made from
-them, and the formula with the numbers put in:
-
-```sh
-netavail expr Germany_17 0 16 --p 0.9
-```
-
-### Cut sets of one pair
+### Cut sets
 
 Which groups of nodes cut node 0 off from node 16?
 
@@ -100,55 +87,50 @@ netavail cuts Germany_17 0 16
 10 cut sets
 ```
 
-Each line is one minimal cut set: if all nodes in it fail, node 0 can't reach node 16.
-`[0]` and `[16]` are the two end nodes themselves. `paths` works the same way and lists
-the minimal path sets.
+If all nodes on a line fail, node 0 can't reach node 16. These are the four lines on the map:
 
-### Every pair, saved as CSV
+<p align="center">
+  <img src="./assets/readme/cuts.svg" width="100%"
+       alt="The Germany_17 network four times, each with one cut set in red: 0; 16; 9 and 12; 1, 2 and 14. The links of the red nodes are gone, and 0 and 16 are cut apart.">
+</p>
 
-Leave out the two nodes to compute every pair:
+`netavail paths` lists the minimal path sets in the same way.
+
+### Every pair
+
+Leave out the two nodes for every pair, and save to a file with `--out`:
 
 ```sh
 netavail avail Germany_17 --out availability.csv
 ```
 
-`availability.csv` then has one row per pair and one column per `p`:
+For a script, add `--format json`. Every command and option is in the
+[CLI reference](https://michaelchennn.github.io/netavail/docs/cli/).
 
-```text
-source,target,0.9 Availability,0.99 Availability,0.999 Availability,0.9999 Availability
-0,1,0.806682969,0.9800951965347906,0.998000995019965,0.9998000099950021
-0,2,0.81,0.9801,0.998001,0.9998000100000001
+### Python
+
+```python
+import netavail
+
+netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
+# (0, 16, 0.9799952847497309)
+netavail.minimalcuts("Germany_17", 0, 16)
 ```
 
-### Text, CSV or JSON
+It runs the same Rust code, and also takes networkx graphs (`pip install "netavail[networkx]"`).
+See the [Python docs](https://michaelchennn.github.io/netavail/docs/python/).
 
-`paths`, `cuts` and `avail` take `--format text`, `csv` or `json`. The result goes to the
-terminal, or to the file given with `--out`. Without `--format`, you get text in the terminal
-and CSV with `--out`. JSON looks the same for one pair and for every pair, and keeps the full
-precision:
+## Networks
 
-```sh
-netavail avail Germany_17 0 16 --p 0.9,0.99 --format json
-```
+These 18 networks come with netavail. Use a name anywhere a topology file goes.
 
-```json
-{"topology":"Germany_17","kind":"avail","algo":"path_sdp","cut_algo":null,"p":[0.9,0.99],"link_prob":null,"pairs":[{"src":"0","dst":"16","availability":[0.7974173790000001,0.9799952847497309]}]}
-```
-
-`paths` and `cuts` give each pair a `sets` list of node ids in place of `availability`. A pair
-that failed has an `error` field. Pipe the output through `jq` to read it more easily.
-
-Every command and option is in the [CLI reference](https://michaelchennn.github.io/netavail/docs/cli/).
-
-## Example topologies
-
-These 18 networks come with netavail. Use the name anywhere a topology file goes.
-Where the places are known, you can use their names for the nodes:
-`netavail avail Germany_17 Berlin Cologne`.
-`netavail topologies` prints this list too.
+<p align="center">
+  <img src="./assets/readme/networks.svg" width="100%"
+       alt="A small map of each of the 18 built-in networks. The table below lists them.">
+</p>
 
 <details>
-<summary>All 18 topologies</summary>
+<summary>Nodes, edges and sources of all 18</summary>
 
 | Name        | Nodes | Edges | Source       |
 | ----------- | ----: | ----: | ------------ |
@@ -171,8 +153,6 @@ Where the places are known, you can use their names for the nodes:
 | USA_26      |    26 |    42 | SNDlib       |
 | zib54       |    54 |    80 | SNDlib       |
 
-</details>
-
 Sources:
 
 - **SNDlib**: S. Orlowski et al., "SNDlib 1.0—Survivable Network Design Library",
@@ -192,9 +172,11 @@ Some of them differ from what was published:
 The coordinates in the files are for drawing. Those of Austria_24, brain, india35, Norway,
 pioro40, ta2 and zib54 are not real places.
 
-## Your own topology
+</details>
 
-Write your network as a JSON file and pass its path instead of a name:
+### Your own
+
+Write your network as a JSON file, and give its path instead of a name:
 
 ```json
 {
@@ -211,21 +193,6 @@ Write your network as a JSON file and pass its path instead of a name:
 }
 ```
 
-| Field              | Needed | What it is                                                    |
-| ------------------ | ------ | ------------------------------------------------------------- |
-| `name`             | no     | Name shown in the output.                                     |
-| `version`          | no     | Format version. Only `1` exists.                              |
-| `nodes[].id`       | yes    | Unique id of the node, as a string.                           |
-| `nodes[].label`    | no     | A readable name. You can use it instead of the id.            |
-| `nodes[].prob`     | no     | Probability that the node is up. Default 1 (never fails).     |
-| `nodes[].x`, `.y`  | no     | Position for drawing. No result depends on it.                |
-| `edges[].source`   | yes    | Id of one end.                                                |
-| `edges[].target`   | yes    | Id of the other end. Edges have no direction.                 |
-| `edges[].prob`     | no     | Probability that the link is up. Default 1 (never fails).     |
-
-The `prob` fields are only used when you ask for them. By default every node gets the same
-p from `--p`, and links never fail. To use the file's values:
-
 ```sh
 netavail avail tiny.json Berlin c --p file --link-prob file
 ```
@@ -235,10 +202,20 @@ p        availability
 file     0.9395595000
 ```
 
-## Compare algorithms
+`file` means the `prob` values in the file. Without it, all nodes get their `p` from `--p` and
+links never fail. Every field is in the [docs](https://michaelchennn.github.io/netavail/docs/#your-own-topology).
 
-netavail has several algorithms for each step. `netavail algorithms` lists them, and
-`--algo` picks one. `bench` runs some of them on every pair and times them:
+## Algorithms
+
+There are 10 algorithms, and more than one way from the path sets to the availability. Yellow is the
+default; pick another with `--algo`.
+
+<p align="center">
+  <img src="./assets/readme/algorithms.svg" width="100%"
+       alt="A line map of the algorithms. dfs finds the path sets. path_sdp, path_sdp_parallel and path_disjoint compute the availability from them. Or decision_tree, shannon, path_product, combination and combination_bits find the cut sets, and cut_disjoint computes the availability from those.">
+</p>
+
+`bench` times them on every pair and checks that they agree:
 
 ```sh
 netavail bench Germany_17 --algo decision_tree,shannon,path_product --repeat 5
@@ -253,78 +230,34 @@ shannon        cuts       1.11     0.310    0.799           -            -  same
 path_product   cuts       1.04     0.315    0.722           -            -  same
 ```
 
-How to read it:
+<details>
+<summary>What the columns mean</summary>
 
-- `kind`: what the algorithm computes: `paths`, `cuts` or `avail` (availability).
-- `total ms`: time for all pairs, the sum of the stage columns after it.
-- `paths ms`, `cuts ms`: time to find the path sets and the cut sets.
-- `prepare ms`, `evaluate ms`: for availability, time to turn the sets into a formula and
-  to fill in each `p`. A `-` means the algorithm doesn't use that stage.
-- `result`: the first algorithm of each kind is the `reference`; the others say `same` if
-  they gave the same answer for every pair, or which pairs differ.
+| Column | What it is |
+| --- | --- |
+| `kind` | What the algorithm computes: `paths`, `cuts` or `avail` (availability). |
+| `total ms` | Time for all pairs, the sum of the stage columns after it. |
+| `paths ms`, `cuts ms` | Time to find the path sets and the cut sets. |
+| `prepare ms`, `evaluate ms` | For availability, time to turn the sets into a formula and to fill in each `p`. A `-` means the algorithm doesn't use that stage. |
+| `result` | The first algorithm of each kind is the `reference`. The others say `same` if they gave the same answer for every pair, or which pairs differ. |
 
-## Python
+</details>
 
-The Python package runs the same Rust code. It needs Python 3.10 or later:
-
-```sh
-pip install netavail
-```
-
-```python
-import netavail
-
-netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
-# (0, 16, 0.9799952847497309)
-netavail.minimalcuts("Germany_17", 0, 16)
-```
-
-It also takes networkx graphs (`pip install "netavail[networkx]"`). See the
-[Python docs](https://michaelchennn.github.io/netavail/docs/python/).
-
-## For developers
-
-The code is a Rust workspace: the algorithms are in `crates/netavail-core`, file formats in
-`crates/netavail-io`, the command line in `crates/netavail-cli`, the browser build in
-`crates/netavail-wasm`, and the Python package in `crates/netavail-py`.
-
-```sh
-cargo build --release                 # build everything
-cargo test --workspace                # run the tests
-cargo run --release -p netavail-cli -- cuts Germany_17 0 16   # run the CLI without installing
-```
-
-`verify` is a hidden command that runs every algorithm on a topology and checks the results
-against reference answers (the `Pathset_*.csv`, `Mincutset_*.csv` and `Availability_*.csv`
-files in a folder):
-
-```sh
-netavail verify tests/reference/Germany_17/topology.json tests/reference/Germany_17
-```
-
-## Origin and citing
-
-netavail is a Rust rewrite of the algorithms from these open-source tools:
-
-- [PyRBD](https://github.com/shakthij98/PyRBD)
-- [PyRBD++](https://github.com/shakthij98/PyRBD_plusplus)
-- [PyRBD3](https://github.com/shakthij98/PyRBD3)
-- [Fast-MCS](https://github.com/shakthij98/Fast-MCS)
-
-`shannon` and `path_product` are older methods from the literature, kept for comparison.
+## Citing
 
 If you use netavail in research, please cite the paper behind each algorithm you use:
 
 | Algorithm | Paper | BibTeX key |
-|---|---|---|
-| `dfs` | Leveraging Minimal Path Sets (FNWF 2025) | `janardhanan2025minimalpaths` |
+| --- | --- | --- |
+| `dfs`, `path_disjoint`, `path_sdp`, `path_sdp_parallel` | Leveraging Minimal Path Sets (FNWF 2025) | `janardhanan2025minimalpaths` |
 | `decision_tree` | Fast-MCS (arXiv 2026) | `janardhanan2026fastmcs` |
+| `combination_bits`, `cut_disjoint` | PyRBD++ (RNDM 2025) | `janardhanan2025pyrbdpp` |
+| `combination` | PyRBD (CQR 2024) | `janardhanan2024pyrbd` |
 | `shannon` | Rushdi and Amashah (2021) | `rushdi2021cutsets` |
 | `path_product` | Locks (1978) | `locks1978inverting` |
-| `combination` | PyRBD (CQR 2024) | `janardhanan2024pyrbd` |
-| `combination_bits` | PyRBD++ (RNDM 2025) | `janardhanan2025pyrbdpp` |
-| `cut_disjoint` | PyRBD++ (RNDM 2025) | `janardhanan2025pyrbdpp` |
-| `path_disjoint`, `path_sdp`, `path_sdp_parallel` | Leveraging Minimal Path Sets (FNWF 2025) | `janardhanan2025minimalpaths` |
+
+<details>
+<summary>BibTeX</summary>
 
 ```bibtex
 @inproceedings{janardhanan2024pyrbd,
@@ -377,6 +310,36 @@ If you use netavail in research, please cite the paper behind each algorithm you
   pages   = {107--109},
   year    = {1978}
 }
+```
+
+</details>
+
+netavail is a Rust rewrite of the algorithms in [PyRBD](https://github.com/shakthij98/PyRBD),
+[PyRBD++](https://github.com/shakthij98/PyRBD_plusplus), [PyRBD3](https://github.com/shakthij98/PyRBD3)
+and [Fast-MCS](https://github.com/shakthij98/Fast-MCS). `shannon` and `path_product` are older methods
+from the literature, kept for comparison.
+
+## Development
+
+| Folder | What is in it |
+| --- | --- |
+| `crates/netavail-core` | the algorithms |
+| `crates/netavail-io` | file formats |
+| `crates/netavail-cli` | the command line |
+| `crates/netavail-wasm` | the browser build |
+| `crates/netavail-py` | the Python package |
+
+```sh
+cargo build --release                 # build everything
+cargo test --workspace                # run the tests
+cargo run --release -p netavail-cli -- cuts Germany_17 0 16   # run the CLI without installing
+```
+
+The hidden command `verify` runs every algorithm on a topology and checks the results against the
+reference answers in a folder (`Pathset_*.csv`, `Mincutset_*.csv` and `Availability_*.csv`):
+
+```sh
+netavail verify tests/reference/Germany_17/topology.json tests/reference/Germany_17
 ```
 
 ## License
