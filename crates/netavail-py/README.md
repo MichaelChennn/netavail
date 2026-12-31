@@ -1,7 +1,7 @@
 # netavail
 
 netavail tells you how likely it is that two nodes in a network can still reach each other
-when nodes and links can fail. It finds the minimal path sets and minimal cut sets between
+when nodes and links can fail. It finds the minimal path sets or minimal cut sets between
 the two nodes, then computes the availability from them. The algorithms run in Rust.
 
 ```sh
