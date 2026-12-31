@@ -1,5 +1,10 @@
 # netavail
 
+## Design
+
+Before changing how the web UI, the docs pages or the README look, or making an image for them, read `DESIGN.md`.
+It overrides the palette, type and shape choices of any design skill, `beautify-github-readme` included.
+
 ## Releases
 
 A pushed `v*` tag is the whole release: `.github/workflows/release.yml` builds five targets, installs each with the install scripts on five runners, then publishes the GitHub Release with generated notes.
