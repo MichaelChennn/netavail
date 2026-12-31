@@ -15,25 +15,24 @@
 </script>
 <link rel="stylesheet" href="../docs.css">
 </head>
-<body>
-<div class="grid">
-
-<aside class="side">
-  <a class="brand" href="../">netavail<span class="sub">docs</span></a>
-  <button class="menu" aria-label="Menu">Menu</button>
-  <p class="nav-h">Docs</p>
-  <ol class="nav">
-      <li><a href="../">Getting started</a></li>
-      <li><a href="../installation/" aria-current="page">Installation</a></li>
-      <li><a href="../cli/">CLI reference</a></li>
-      <li><a href="../python/">Python package</a></li>
-  </ol>
+<body class="plain">
+<header class="rail">
+  <a class="brand" href="../">netavail</a>
+  <button class="menu" aria-label="Menu" aria-expanded="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
+  <nav class="pages" aria-label="Docs">
+    <ol>
+      <li><a href="../"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11L13.5 8z" fill="currentColor" stroke="none"/></svg><span class="t">Getting started</span></a></li>
+      <li><a href="../installation/" aria-current="page"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.500 6.500 8 10l3.500-3.500M2.500 13.500h11"/></svg><span class="t">Installation</span></a></li>
+      <li><a href="../cli/"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM4.5 6l2 2-2 2M8.5 10h3"/></svg><span class="t">CLI reference</span></a></li>
+      <li><a href="../python/"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4 1.500 8 5 12M11 4l3.500 4L11 12M9.200 2.800 6.800 13.200"/></svg><span class="t">Python package</span></a></li>
+    </ol>
+  </nav>
   <div class="tools">
-    <a href="../../" aria-label="Web page" title="Web page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg></a>
-    <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"></path></svg></a>
-    <button class="theme" id="theme" aria-label="Light or dark" title="Light or dark"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+    <a href="../../" aria-label="Web page" title="Web page"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.8" cy="12" r="1.8"/><circle cx="13.2" cy="4" r="1.8"/><path d="M4.6 12H8V4h3.4"/></svg></a>
+    <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button id="theme" aria-label="Light or dark" title="Light or dark"><svg class="icon moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 9.800A6 6 0 1 1 6.200 2.500a4.700 4.700 0 0 0 7.300 7.300z"/></svg><svg class="icon sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.800"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.400 1.400M11.600 11.600 13 13M3 13l1.400-1.400M11.600 4.400 13 3"/></svg></button>
   </div>
-</aside>
+</header>
 
 <main>
 <article class="page">
@@ -45,44 +44,43 @@
 <div class="tab-list" role="tablist"><button role="tab">macOS and Linux</button><button role="tab">Windows</button></div>
 <div class="tab-panel" role="tabpanel">
 <p>Use <code>curl</code> to download the script and run it with <code>sh</code>:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | sh</span></pre></div>
+<div class="code" data-bare><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | sh</span></pre></div>
 <p>It puts <code>netavail</code> in <code>~/.local/bin</code> and tells you if that folder is not on your PATH yet.</p>
 <p>To read the script before you run it:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | less</span></pre></div>
+<div class="code" data-bare><pre><span class="c"><span class="p">$ </span>curl -LsSf https://michaelchennn.github.io/netavail/install.sh | less</span></pre></div>
 </div>
 <div class="tab-panel" role="tabpanel">
 <p>Use <code>irm</code> to download the script and run it with <code>iex</code>:</p>
-<div class="code"><pre><span class="c"><span class="p">PS&gt; </span>powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"</span></pre></div>
-<p>Changing the execution policy lets PowerShell run a script from the internet. It puts <code>netavail.exe</code> in <code>~\.local\bin</code> and adds that folder to your PATH.</p>
+<div class="code" data-bare><pre><span class="c"><span class="p">PS&gt; </span>powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"</span></pre></div>
+<p><code>-ExecutionPolicy ByPass</code> lets PowerShell run a script from the internet.</p>
+<p>It puts <code>netavail.exe</code> in <code>~\.local\bin</code> and adds that folder to your PATH.</p>
 <p>To read the script before you run it:</p>
-<div class="code"><pre><span class="c"><span class="p">PS&gt; </span>powershell -c "irm https://michaelchennn.github.io/netavail/install.ps1 | more"</span></pre></div>
+<div class="code" data-bare><pre><span class="c"><span class="p">PS&gt; </span>powershell -c "irm https://michaelchennn.github.io/netavail/install.ps1 | more"</span></pre></div>
 </div>
 </div>
 <h2 id="releases"><a href="#releases">GitHub Releases</a></h2>
 <p>Download the build for your system from <a class="ln" href="https://github.com/MichaelChennn/netavail/releases/latest">GitHub Releases</a> and put <code>netavail</code> on your PATH.</p>
 <p class="note">The macOS build isn't signed, so macOS may block it after a download in the browser. To allow it, run <code>xattr -d com.apple.quarantine netavail</code>.</p>
 <h2 id="cargo"><a href="#cargo">Build with Cargo</a></h2>
-<p>To build netavail from source, you need Rust; get it from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked</span></pre></div>
+<p>You need Rust, from <a class="ln" href="https://rustup.rs">rustup.rs</a>. Then run:</p>
+<div class="code" data-bare><pre><span class="c"><span class="p">$ </span>cargo install --git https://github.com/MichaelChennn/netavail netavail-cli --locked</span></pre></div>
 <h2 id="python"><a href="#python">Python package</a></h2>
-<p>To use netavail from Python 3.10 or later, install it with pip. This does not install the <code>netavail</code> command.</p>
-<div class="code"><pre><span class="c"><span class="p">$ </span>pip install netavail</span></pre></div>
+<p>For Python 3.10 or later. It does not include the <code>netavail</code> command.</p>
+<div class="code" data-bare><pre><span class="c"><span class="p">$ </span>pip install netavail</span></pre></div>
 <p>See <a class="ln" href="../python/">Python package</a> for how to use it.</p>
 <h2 id="check"><a href="#check">Check the install</a></h2>
 <div class="code" data-run><pre><span class="c"><span class="p">$ </span>netavail --version</span>
 netavail 0.3.0</pre></div>
 <p>Then try the examples in <a class="ln" href="../">Getting started</a>.</p>
-
-<nav class="pager" aria-label="Previous and next"><a class="prev" href="../"><span class="k">← Previous</span><span class="t">Getting started</span></a><a class="next" href="../cli/"><span class="k">Next →</span><span class="t">CLI reference</span></a></nav>
-<footer>
-  <p>netavail · MITNC-1.1 License</p>
-  <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"></path></svg></a>
-</footer>
 </article>
+<nav class="line" aria-label="All pages">
+  <a class="stop" href="../"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11L13.5 8z" fill="currentColor" stroke="none"/></svg></span><span class="t">Getting started</span></a>
+  <a class="stop" href="../installation/" aria-current="page"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.500 6.500 8 10l3.500-3.500M2.500 13.500h11"/></svg></span><span class="t">Installation</span></a>
+  <a class="stop" href="../cli/"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM4.5 6l2 2-2 2M8.5 10h3"/></svg></span><span class="t">CLI reference</span></a>
+  <a class="stop" href="../python/"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4 1.500 8 5 12M11 4l3.500 4L11 12M9.200 2.800 6.800 13.200"/></svg></span><span class="t">Python package</span></a>
+</nav>
+<footer>netavail, MITNC-1.1 License</footer>
 </main>
-
-
-</div>
 <script src="../docs.js"></script>
 </body>
 </html>

@@ -15,82 +15,116 @@
 </script>
 <link rel="stylesheet" href="../docs.css">
 </head>
-<body>
-<div class="grid">
-
-<aside class="side">
-  <a class="brand" href="../">netavail<span class="sub">docs</span></a>
-  <button class="menu" aria-label="Menu">Menu</button>
-  <p class="nav-h">Docs</p>
-  <ol class="nav">
-      <li><a href="../">Getting started</a></li>
-      <li><a href="../installation/">Installation</a></li>
-      <li><a href="../cli/">CLI reference</a></li>
-      <li><a href="../python/" aria-current="page">Python package</a></li>
-  </ol>
+<body class="plain">
+<header class="rail">
+  <a class="brand" href="../">netavail</a>
+  <button class="menu" aria-label="Menu" aria-expanded="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
+  <nav class="pages" aria-label="Docs">
+    <ol>
+      <li><a href="../"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11L13.5 8z" fill="currentColor" stroke="none"/></svg><span class="t">Getting started</span></a></li>
+      <li><a href="../installation/"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.500 6.500 8 10l3.500-3.500M2.500 13.500h11"/></svg><span class="t">Installation</span></a></li>
+      <li><a href="../cli/"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM4.5 6l2 2-2 2M8.5 10h3"/></svg><span class="t">CLI reference</span></a></li>
+      <li><a href="../python/" aria-current="page"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4 1.500 8 5 12M11 4l3.500 4L11 12M9.200 2.800 6.800 13.200"/></svg><span class="t">Python package</span></a></li>
+    </ol>
+  </nav>
   <div class="tools">
-    <a href="../../" aria-label="Web page" title="Web page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg></a>
-    <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"></path></svg></a>
-    <button class="theme" id="theme" aria-label="Light or dark" title="Light or dark"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+    <a href="../../" aria-label="Web page" title="Web page"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.8" cy="12" r="1.8"/><circle cx="13.2" cy="4" r="1.8"/><path d="M4.6 12H8V4h3.4"/></svg></a>
+    <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button id="theme" aria-label="Light or dark" title="Light or dark"><svg class="icon moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 9.800A6 6 0 1 1 6.200 2.500a4.700 4.700 0 0 0 7.300 7.300z"/></svg><svg class="icon sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.800"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.400 1.400M11.600 11.600 13 13M3 13l1.400-1.400M11.600 4.400 13 3"/></svg></button>
   </div>
-</aside>
+</header>
 
 <main>
 <article class="page">
 <h1>Python package</h1>
 <p>The Python package runs the same Rust code as the command line, so the results are the same.</p>
 <h2 id="install"><a href="#install">Install</a></h2>
-<div class="code"><pre><span class="c"><span class="p">$ </span>pip install netavail</span></pre></div>
-<p>It needs Python 3.10 or later, on Linux (glibc), macOS or Windows. To use networkx graphs, install <code>netavail[networkx]</code>.</p>
+<div class="code" data-bare><pre><span class="c"><span class="p">$ </span>pip install netavail</span></pre></div>
+<p>It runs on Python 3.10 or later, on Linux (glibc), macOS and Windows.</p>
+<p>To use networkx graphs, install <code>netavail[networkx]</code>.</p>
 <h2 id="one-pair"><a href="#one-pair">One pair</a></h2>
+<p>How likely is node 0 to reach node 16?</p>
 <div class="code"><pre>import netavail
 
 netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
-# (0, 16, 0.9799952847497309)
-
-netavail.minimalpaths("Germany_17", 0, 16)
-# [['0', '13', '1', '5', '9', '16'], ['0', '14', '9', '16'], ...]
+<span class="note-line"># (0, 16, 0.9799952847497309)</span></pre></div>
+<p>Which groups of nodes connect them, and which cut them apart?</p>
+<div class="code"><pre>netavail.minimalpaths("Germany_17", 0, 16)
+<span class="note-line"># [['0', '13', '1', '5', '9', '16'], ['0', '14', '9', '16'], ...]</span>
 
 netavail.minimalcuts("Germany_17", 0, 16)
-# [['0'], ['16'], ['9', '12'], ['1', '2', '14'], ...]</pre></div>
-<p>The first argument is a built-in network, the path of a <a class="ln" href="../#your-own-topology">topology JSON file</a>, a <code>Topology</code> or a networkx graph. Nodes are given by id or label, and results name them by id.</p>
+<span class="note-line"># [['0'], ['16'], ['9', '12'], ['1', '2', '14'], ...]</span></pre></div>
+<p>Name a node by its id or its label. Results use the id.</p>
 <h2 id="every-pair"><a href="#every-pair">Every pair</a></h2>
-<p>Leave out <code>src</code> and <code>dst</code>. <code>threads</code> sets how many pairs run at once; by default, one per CPU.</p>
+<p>Leave out <code>src</code> and <code>dst</code>:</p>
 <div class="code"><pre>rows = netavail.evaluate_availability("Germany_17", 0.99)
-len(rows)   # 136
-rows[-1]    # ('15', '16', 0.9795170021855708)</pre></div>
+len(rows)   <span class="note-line"># 136</span>
+rows[-1]    <span class="note-line"># ('15', '16', 0.9795170021855708)</span></pre></div>
+<p>Pairs run at the same time, one per CPU. Set <code>threads</code> to change that.</p>
+<h2 id="networks"><a href="#networks">Networks</a></h2>
+<p>The first argument is the network:</p>
+<table>
+<thead><tr><th>You pass</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>"Germany_17"</code></td><td>A built-in network. <code>netavail.topologies()</code> lists them.</td></tr>
+<tr><td><code>"tiny.json"</code></td><td>Your own <a class="ln" href="../#your-own-topology">topology file</a>.</td></tr>
+<tr><td><code>G</code></td><td>An undirected networkx graph.</td></tr>
+<tr><td><code>Topology</code></td><td>A network that is already loaded.</td></tr>
+</tbody>
+</table>
 <h2 id="probabilities"><a href="#probabilities">Probabilities</a></h2>
-<p>The second argument is the probability that a node is up: one number for every node, a dict with a value for every node, or <code>"file"</code> for the <code>prob</code> values in the topology. A list of these gives one result for each. With <code>link_prob</code>, links can fail too.</p>
+<p>The second argument says how likely a node is to be up:</p>
+<table>
+<thead><tr><th>You pass</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><code>0.99</code></td><td>The same for every node.</td></tr>
+<tr><td><code>{0: 1.0, 1: 0.9, ...}</code></td><td>A value for each node. Every node needs one.</td></tr>
+<tr><td><code>"file"</code></td><td>The <code>prob</code> values in the topology.</td></tr>
+<tr><td><code>[0.9, 0.99]</code></td><td>Several of the above, with one result for each.</td></tr>
+</tbody>
+</table>
+<p>Two values give two results:</p>
 <div class="code"><pre>netavail.evaluate_availability("Germany_17", [0.9, 0.99], src=0, dst=16)
-# (0, 16, [0.7974173790000001, 0.9799952847497309])
-
-netavail.evaluate_availability(
+<span class="note-line"># (0, 16, [0.7974173790000001, 0.9799952847497309])</span></pre></div>
+<p>With <code>link_prob</code>, links can fail too:</p>
+<div class="code"><pre>netavail.evaluate_availability(
     "Germany_17", 0.99, src=0, dst=16, link_prob=0.999
 )
-# (0, 16, 0.9799834050519782)</pre></div>
+<span class="note-line"># (0, 16, 0.9799834050519782)</span></pre></div>
 <h2 id="expression"><a href="#expression">The formula behind a result</a></h2>
-<p><code>to_boolean_expression</code> returns the text that <a class="ln" href="../cli/#netavail-expr"><code>netavail expr</code></a> prints: the sets, the formula and the numbers behind one pair's availability. It shows the first 20 sets and terms; <code>max_terms=None</code> shows all.</p>
+<p>See how a result is computed, like <a class="ln" href="../cli/#netavail-expr"><code>netavail expr</code></a>:</p>
 <div class="code"><pre>print(netavail.to_boolean_expression("Germany_17", 0, 16, "path_sdp", 0.99))</pre></div>
+<p>It shows the first 20 sets and terms. For all of them, set <code>max_terms=None</code>.</p>
 <h2 id="networkx"><a href="#networkx">networkx graphs</a></h2>
-<p>Pass an undirected networkx graph as it is. Results use its own nodes, and <code>"file"</code> reads the <code>prob</code> attributes of its nodes and edges.</p>
+<p>Pass an undirected graph as it is. Results use its own nodes:</p>
 <div class="code"><pre>import networkx as nx
 
 G = nx.cycle_graph(4)
 probs = {0: 1.0, 1: 0.9, 2: 1.0, 3: 0.9}
 netavail.evaluate_availability(G, probs, src=0, dst=2)
-# (0, 2, 0.99)</pre></div>
-<p><code>from_networkx</code> and <code>to_networkx</code> convert between networkx and <code>Topology</code>. <code>save_topology_json</code> writes either to a file.</p>
+<span class="note-line"># (0, 2, 0.99)</span></pre></div>
+<p><code>"file"</code> reads the <code>prob</code> attributes of its nodes and edges.</p>
+<table>
+<thead><tr><th>Function</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>from_networkx</code></td><td>Turns a graph into a <code>Topology</code>.</td></tr>
+<tr><td><code>to_networkx</code></td><td>Turns a <code>Topology</code> into a graph.</td></tr>
+<tr><td><code>save_topology_json</code></td><td>Writes either one to a JSON file.</td></tr>
+</tbody>
+</table>
 <h2 id="bench"><a href="#bench">Compare algorithms</a></h2>
-<p><code>bench</code> returns one dict per algorithm, with its time in each stage and whether its results agree with the first algorithm of its kind. The list fits straight into a pandas DataFrame.</p>
+<p>See how long each algorithm takes, and whether the results agree:</p>
 <div class="code"><pre>algorithms = ["path_sdp", "cut_disjoint"]
 for row in netavail.bench("Germany_17", algorithms, repeat=5):
     print(row["algorithm"], row["total_ms"], row["result"])</pre></div>
+<p>You get one dict per algorithm, ready for a pandas DataFrame.</p>
 <h2 id="sets"><a href="#sets">Save and load sets</a></h2>
-<p>These are the same files that <code>netavail avail --sets</code> reads.</p>
+<p>Save the path sets to a file and read them back:</p>
 <div class="code"><pre>rows = netavail.minimalpaths("Germany_17")
-# Writes sets/Pathset_Germany_17.csv
+<span class="note-line"># Writes sets/Pathset_Germany_17.csv</span>
 netavail.save_pathsets("sets", "Germany_17", rows)
 netavail.read_pathsets("sets", "Germany_17")</pre></div>
+<p><code>netavail avail --sets</code> reads the same files.</p>
 <h2 id="cli"><a href="#cli">Command line and Python</a></h2>
 <table>
 <thead><tr><th>Task</th><th>Command line</th><th>Python</th></tr></thead>
@@ -106,18 +140,16 @@ netavail.read_pathsets("sets", "Germany_17")</pre></div>
 <tr><td>Load sets</td><td><code>avail --sets</code></td><td><code>read_pathsets, read_mincutsets</code></td></tr>
 </tbody>
 </table>
-<p>For the full details of a function, run <code>help()</code> on it, e.g. <code>help(netavail.evaluate_availability)</code>.</p>
-
-<nav class="pager" aria-label="Previous and next"><a class="prev" href="../cli/"><span class="k">← Previous</span><span class="t">CLI reference</span></a><span class="none"></span></nav>
-<footer>
-  <p>netavail · MITNC-1.1 License</p>
-  <a href="https://github.com/MichaelChennn/netavail" aria-label="GitHub" title="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"></path></svg></a>
-</footer>
+<p>For every detail of a function, run <code>help(netavail.evaluate_availability)</code>.</p>
 </article>
+<nav class="line" aria-label="All pages">
+  <a class="stop" href="../"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11L13.5 8z" fill="currentColor" stroke="none"/></svg></span><span class="t">Getting started</span></a>
+  <a class="stop" href="../installation/"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.500 6.500 8 10l3.500-3.500M2.500 13.500h11"/></svg></span><span class="t">Installation</span></a>
+  <a class="stop" href="../cli/"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM4.5 6l2 2-2 2M8.5 10h3"/></svg></span><span class="t">CLI reference</span></a>
+  <a class="stop" href="../python/" aria-current="page"><span class="ring"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4 1.500 8 5 12M11 4l3.500 4L11 12M9.200 2.800 6.800 13.200"/></svg></span><span class="t">Python package</span></a>
+</nav>
+<footer>netavail, MITNC-1.1 License</footer>
 </main>
-
-
-</div>
 <script src="../docs.js"></script>
 </body>
 </html>
