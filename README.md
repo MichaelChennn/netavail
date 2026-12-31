@@ -10,16 +10,16 @@
   <a href="https://michaelchennn.github.io/netavail/docs/python/"><img src="./assets/readme/button-python.svg" height="46" alt="Python package"></a>
 </p>
 
-netavail takes a network whose nodes and links can fail, and tells you how likely it is that two
-nodes can still reach each other. Try it on the web page, with nothing to install.
+netavail tells you how likely it is that two nodes in a network can still reach each other when
+nodes and links can fail. The web page needs no install.
 
 [![CI](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml/badge.svg)](https://github.com/MichaelChennn/netavail/actions/workflows/ci.yml)
 [![License: MITNC-1.1](https://img.shields.io/badge/license-MITNC--1.1-121212.svg)](LICENSE)
 
 ## How it works
 
-netavail finds the minimal path sets and the minimal cut sets between the two nodes, and computes
-the availability from them.
+netavail finds the minimal path sets or minimal cut sets between the two nodes, then computes the
+availability from them.
 
 <p align="center">
   <img src="./assets/readme/concepts.svg" width="100%"
@@ -40,23 +40,26 @@ On Windows, in PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://michaelchennn.github.io/netavail/install.ps1 | iex"
 ```
 
-For Python 3.10 or later:
+For Python 3.10 or later, without the `netavail` command:
 
 ```sh
 pip install netavail
 ```
 
-There are also [downloads](https://github.com/MichaelChennn/netavail/releases/latest) and a
-[build with Cargo](https://michaelchennn.github.io/netavail/docs/installation/#cargo).
+Or download a build from [GitHub Releases](https://github.com/MichaelChennn/netavail/releases/latest),
+or [build it with Cargo](https://michaelchennn.github.io/netavail/docs/installation/#cargo).
 
 ## Quick start
 
+The examples use Germany_17, a built-in network. Name a node by its id or its label: 0 is Berlin,
+16 is Cologne. Commands also print how long they took, which the examples leave out.
+
 ### Availability
 
-How likely is Berlin (node 0) to reach Cologne (node 16)?
+How likely is node 0 to reach node 16?
 
 ```sh
-netavail avail Germany_17 Berlin Cologne
+netavail avail Germany_17 0 16
 ```
 
 ```text
@@ -68,9 +71,10 @@ p        availability
 ```
 
 `p` is how likely each node is to be up. Set your own values with `--p 0.95,0.995`.
-To see the formula behind a number, use `netavail expr Germany_17 0 16`.
 
-### Cut sets
+`netavail expr Germany_17 0 16` shows the formula behind a result.
+
+### Minimal cut sets
 
 Which groups of nodes cut node 0 off from node 16?
 
@@ -87,16 +91,16 @@ netavail cuts Germany_17 0 16
 10 cut sets
 ```
 
-If all nodes on a line fail, node 0 can't reach node 16. These are the four lines on the map:
+If all nodes on a line fail, node 0 can't reach node 16. The four lines on the map:
 
 <p align="center">
   <img src="./assets/readme/cuts.svg" width="100%"
        alt="The Germany_17 network four times, each with one cut set in red: 0; 16; 9 and 12; 1, 2 and 14. The links of the red nodes are gone, and 0 and 16 are cut apart.">
 </p>
 
-`netavail paths` lists the minimal path sets in the same way.
+`paths` lists the minimal path sets in the same way.
 
-### Every pair
+### Export
 
 Leave out the two nodes for every pair, and save to a file with `--out`:
 
@@ -104,7 +108,9 @@ Leave out the two nodes for every pair, and save to a file with `--out`:
 netavail avail Germany_17 --out availability.csv
 ```
 
-For a script, add `--format json`. Every command and option is in the
+The file has one row per pair and one column per `p`. For a script, `--format json` keeps every digit.
+
+Every command and option is in the
 [CLI reference](https://michaelchennn.github.io/netavail/docs/cli/).
 
 ### Python
@@ -115,10 +121,11 @@ import netavail
 netavail.evaluate_availability("Germany_17", 0.99, src=0, dst=16)
 # (0, 16, 0.9799952847497309)
 netavail.minimalcuts("Germany_17", 0, 16)
+# [['0'], ['16'], ['9', '12'], ['1', '2', '14'], ...]
 ```
 
-It runs the same Rust code, and also takes networkx graphs (`pip install "netavail[networkx]"`).
-See the [Python docs](https://michaelchennn.github.io/netavail/docs/python/).
+It runs the same Rust code as the command line. To use networkx graphs, install `netavail[networkx]`.
+See [Python package](https://michaelchennn.github.io/netavail/docs/python/).
 
 ## Networks
 
@@ -174,7 +181,7 @@ pioro40, ta2 and zib54 are not real places.
 
 </details>
 
-### Your own
+### Your own topology
 
 Write your network as a JSON file, and give its path instead of a name:
 
@@ -193,6 +200,9 @@ Write your network as a JSON file, and give its path instead of a name:
 }
 ```
 
+By default, all nodes get their `p` from `--p` and links never fail. Write `file` to use the `prob`
+values of the file:
+
 ```sh
 netavail avail tiny.json Berlin c --p file --link-prob file
 ```
@@ -202,20 +212,18 @@ p        availability
 file     0.9395595000
 ```
 
-`file` means the `prob` values in the file. Without it, all nodes get their `p` from `--p` and
-links never fail. Every field is in the [docs](https://michaelchennn.github.io/netavail/docs/#your-own-topology).
+Every field is in [Getting started](https://michaelchennn.github.io/netavail/docs/#your-own-topology).
 
 ## Algorithms
 
-There are 10 algorithms, and more than one way from the path sets to the availability. Yellow is the
-default; pick another with `--algo`.
+There are 10 algorithms. The yellow ones are the defaults. Pick another with `--algo`.
 
 <p align="center">
   <img src="./assets/readme/algorithms.svg" width="100%"
        alt="A line map of the algorithms. dfs finds the path sets. path_sdp, path_sdp_parallel and path_disjoint compute the availability from them. Or decision_tree, shannon, path_product, combination and combination_bits find the cut sets, and cut_disjoint computes the availability from those.">
 </p>
 
-`bench` times them on every pair and checks that they agree:
+See how long each algorithm takes, and whether the results agree:
 
 ```sh
 netavail bench Germany_17 --algo decision_tree,shannon,path_product --repeat 5
@@ -335,8 +343,8 @@ cargo test --workspace                # run the tests
 cargo run --release -p netavail-cli -- cuts Germany_17 0 16   # run the CLI without installing
 ```
 
-The hidden command `verify` runs every algorithm on a topology and checks the results against the
-reference answers in a folder (`Pathset_*.csv`, `Mincutset_*.csv` and `Availability_*.csv`):
+`verify`, a command that `-h` does not list, runs every algorithm on a topology and checks the results
+against the reference answers in a folder (`Pathset_*.csv`, `Mincutset_*.csv` and `Availability_*.csv`):
 
 ```sh
 netavail verify tests/reference/Germany_17/topology.json tests/reference/Germany_17
